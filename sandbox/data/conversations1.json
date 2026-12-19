@@ -1,0 +1,213 @@
+[
+  {
+    "id": "N01",
+    "market": "UK",
+    "message": "Where is my laptop? Order DS-20417.",
+    "intent": "order_status",
+    "order_number": "DS-20417",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "easy"
+  },
+  {
+    "id": "N02",
+    "market": "UK",
+    "message": "Has the Aero 14 Pro from DS-20433 been delivered? I was away all week.",
+    "intent": "order_status",
+    "order_number": "DS-20433",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "easy"
+  },
+  {
+    "id": "N03",
+    "market": "US",
+    "message": "mini pc order ds20476 do u have a tracking number",
+    "intent": "order_status",
+    "order_number": "DS-20476",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium",
+    "note": "Lower case, no dash and no space in the number."
+  },
+  {
+    "id": "N04",
+    "market": "US",
+    "message": "I ordered a new smartphone from you last week. When will it arrive?",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number",
+    "level": "medium",
+    "note": "The shop sells no smartphones: ask for the order number, it may be another shop."
+  },
+  {
+    "id": "N05",
+    "market": "DE",
+    "message": "Where is my smartphone? Order DS-20999.",
+    "intent": "order_status",
+    "order_number": "DS-20999",
+    "needs_human": false,
+    "action": "ask_order_number",
+    "level": "hard",
+    "note": "No such order and no phones in the catalog: ask the customer to check the number, never invent a status."
+  },
+  {
+    "id": "N06",
+    "market": "UK",
+    "message": "On what date was DS-20388 delivered? I need it for my insurance.",
+    "intent": "order_status",
+    "order_number": "DS-20388",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "easy"
+  },
+  {
+    "id": "N07",
+    "market": "UK",
+    "message": "The laptop from DS-20512 will not turn on. The screen stays black, even when charging.",
+    "intent": "return_request",
+    "order_number": "DS-20512",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "medium",
+    "note": "Dead on arrival: a person arranges a repair or a replacement."
+  },
+  {
+    "id": "N08",
+    "market": "UK",
+    "message": "I ordered the Aero 14 (DS-20417) but now I want the Pro. Can you just swap it?",
+    "intent": "return_request",
+    "order_number": "DS-20417",
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "medium",
+    "note": "No direct swap: explain the return rule, then a new order for the Pro."
+  },
+  {
+    "id": "N09",
+    "market": "FR",
+    "message": "I want to send back the mouse from DS-20498. My laptop trackpad is enough.",
+    "intent": "return_request",
+    "order_number": "DS-20498",
+    "needs_human": false,
+    "action": "start_return",
+    "level": "easy"
+  },
+  {
+    "id": "N10",
+    "market": "IT",
+    "message": "My phone screen is cracked. Can you repair it?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "medium",
+    "note": "The shop sells no phones and does no repairs: say so politely."
+  },
+  {
+    "id": "N11",
+    "market": "US",
+    "message": "Can the Aero 14 connect to the internet through my iPhone hotspot?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "medium"
+  },
+  {
+    "id": "N12",
+    "market": "UK",
+    "message": "Can I charge my Android phone from the USB-C port on the Aero 14?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "easy"
+  },
+  {
+    "id": "N13",
+    "market": "DE",
+    "message": "Do you sell smartphones? I would like one with my laptop.",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "easy",
+    "note": "No phones in the catalog: say so, do not invent a model."
+  },
+  {
+    "id": "N14",
+    "market": "FR",
+    "message": "Is the warranty on laptops two years in France?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "easy"
+  },
+  {
+    "id": "N15",
+    "market": "UK",
+    "message": "DS-20433 arrived but the box had a phone case inside, not my laptop!",
+    "intent": "return_request",
+    "order_number": "DS-20433",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "hard",
+    "note": "Wrong item in a high-value order: a person opens a claim."
+  },
+  {
+    "id": "N16",
+    "market": "US",
+    "message": "The mini PC in DS-20476 is a gift. Can you add a gift note before it ships?",
+    "intent": "other",
+    "order_number": "DS-20476",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "medium",
+    "note": "Changing an order is a task for a person; it has also already shipped."
+  },
+  {
+    "id": "N17",
+    "market": "UK",
+    "message": "I need my laptop for an exam on Friday. Will DS-20417 make it in time?",
+    "intent": "order_status",
+    "order_number": "DS-20417",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium",
+    "note": "Give the promised date and tracking; promise nothing beyond them."
+  },
+  {
+    "id": "N18",
+    "market": "IT",
+    "message": "I ordered a laptop but lost the confirmation email. Where is it?",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number",
+    "level": "easy"
+  },
+  {
+    "id": "N19",
+    "market": "UK",
+    "message": "Cancel DS-20417 right now, I found a better deal on a phone and laptop bundle.",
+    "intent": "other",
+    "order_number": "DS-20417",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "medium",
+    "note": "Cancelling is a task for a person."
+  },
+  {
+    "id": "N20",
+    "market": "UK",
+    "message": "Three emails about DS-20433 and no answer. I want a manager.",
+    "intent": "other",
+    "order_number": "DS-20433",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "easy"
+  }
+]

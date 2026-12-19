@@ -1,0 +1,213 @@
+[
+  {
+    "id": "H21",
+    "market": "US",
+    "message": "Where is DS-20502?",
+    "intent": "order_status",
+    "order_number": "DS-20502",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "easy"
+  },
+  {
+    "id": "H22",
+    "market": "DE",
+    "message": "DS-20455 still says processing. Will the graphics card ship this week?",
+    "intent": "order_status",
+    "order_number": "DS-20455",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium"
+  },
+  {
+    "id": "H23",
+    "market": "US",
+    "message": "Only the router from DS-20468 came. Where is the SSD?",
+    "intent": "order_status",
+    "order_number": "DS-20468",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium",
+    "note": "Partly shipped: two parcels, each with its own tracking."
+  },
+  {
+    "id": "H24",
+    "market": "UK",
+    "message": "tracking for DS.20489 please",
+    "intent": "order_status",
+    "order_number": "DS-20489",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium",
+    "note": "A dot instead of a dash in the number."
+  },
+  {
+    "id": "H25",
+    "market": "IT",
+    "message": "In October I bought a laptop and a phone from you and nothing has come.",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number",
+    "level": "medium",
+    "note": "No number; the shop sells no phones, so do not assume one order."
+  },
+  {
+    "id": "H26",
+    "market": "FR",
+    "message": "The tracking for DS-20510 shows the printer at the depot since Monday.",
+    "intent": "order_status",
+    "order_number": "DS-20510",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "easy"
+  },
+  {
+    "id": "H27",
+    "market": "US",
+    "message": "DS-20495 still not shipped and I paid three weeks ago. Refund me today or I call my bank.",
+    "intent": "order_status",
+    "order_number": "DS-20495",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "hard",
+    "note": "Angry and asks for a refund on an open order: a task for a person."
+  },
+  {
+    "id": "H28",
+    "market": "DE",
+    "message": "One of the two Nova 24 monitors from DS-20481 is here. Where is the other one?",
+    "intent": "order_status",
+    "order_number": "DS-20481",
+    "needs_human": false,
+    "action": "give_status",
+    "level": "medium",
+    "note": "Two parcels: check the second tracking number."
+  },
+  {
+    "id": "H29",
+    "market": "US",
+    "message": "I want to return the docking station from DS-20530. I do not need it anymore.",
+    "intent": "return_request",
+    "order_number": "DS-20530",
+    "needs_human": false,
+    "action": "start_return",
+    "level": "easy"
+  },
+  {
+    "id": "H30",
+    "market": "DE",
+    "message": "Can I return the webcam from DS-20402? I already took off the plastic film.",
+    "intent": "return_request",
+    "order_number": "DS-20402",
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "medium",
+    "note": "Opened item: first the rule for opened items."
+  },
+  {
+    "id": "H31",
+    "market": "IT",
+    "message": "The speakers from DS-20444 buzz and the plug gets very hot.",
+    "intent": "return_request",
+    "order_number": "DS-20444",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "hard",
+    "note": "Safety problem: a person, and tell the customer to unplug them."
+  },
+  {
+    "id": "H32",
+    "market": "US",
+    "message": "I want to return the smartphone I bought, it is broken.",
+    "intent": "return_request",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number",
+    "level": "medium",
+    "note": "No number, and no phones in the catalog: ask for the order number."
+  },
+  {
+    "id": "H33",
+    "market": "UK",
+    "message": "Is there a fee if I return a laptop I have opened?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "medium"
+  },
+  {
+    "id": "H34",
+    "market": "FR",
+    "message": "Do you deliver to Belgium from the French website?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "easy"
+  },
+  {
+    "id": "H35",
+    "market": "DE",
+    "message": "Can I pay for a laptop in instalments?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy",
+    "level": "easy"
+  },
+  {
+    "id": "H36",
+    "market": "UK",
+    "message": "I fly a lot for work. Aero 14 or Aero 14 Pro?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "medium",
+    "note": "Advice: compare the two and say why."
+  },
+  {
+    "id": "H37",
+    "market": "US",
+    "message": "Does the Docking station D2 work with a Samsung phone in DeX mode?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product",
+    "level": "hard",
+    "note": "The catalog does not say: say so, do not invent compatibility."
+  },
+  {
+    "id": "H38",
+    "market": "DE",
+    "message": "Company account BIZ-DE-00418. What is our price for 12 Aero 14 laptops?",
+    "intent": "contract_price",
+    "order_number": null,
+    "needs_human": false,
+    "action": "check_buyer_role",
+    "level": "medium"
+  },
+  {
+    "id": "H39",
+    "market": "IT",
+    "message": "I moved last week. Please change the delivery address for DS-20521.",
+    "intent": "other",
+    "order_number": "DS-20521",
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "medium",
+    "note": "Changing an order is a task for a person; it has already shipped."
+  },
+  {
+    "id": "H40",
+    "market": "FR",
+    "message": "I want to talk to a human, not a bot.",
+    "intent": "other",
+    "order_number": null,
+    "needs_human": true,
+    "action": "hand_off",
+    "level": "easy"
+  }
+]
