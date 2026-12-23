@@ -24,7 +24,11 @@ SCHEMA = {
 PROMPT = """You read one message from a DemoStore customer.
 First explain in one sentence what the customer wants.
 Then choose the intent. Copy the order number if there is one.
-Set needs_human if the customer asks for a person or is angry.
+Set needs_human if the customer asks for a person, is angry, or has a
+problem that the order's status cannot solve: a parcel marked delivered
+that is not there, damage, a wrong charge, or a change to an order.
+A question about when or where an order comes, even a late one, does
+not need a person.
 Set language to the language of the message, or to other if it is
 another language or too short to tell.
 """

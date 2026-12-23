@@ -1,0 +1,102 @@
+[
+  {
+    "id": "C15",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Buongiorno, potrei avere il link per il tracciamento di DS-20521, per favore?",
+    "intent": "order_status",
+    "order_number": "DS-20521",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C21",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Ordine DS-20462: il sito del corriere non mostra aggiornamenti da sei giorni. È andato perso?",
+    "intent": "order_status",
+    "order_number": "DS-20462",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C22",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Dov'è DS-20530?",
+    "intent": "order_status",
+    "order_number": "DS-20530",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C06",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Dov'è il mio pacco? Ho pagato la consegna espressa giovedì scorso e non è arrivato niente.",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number"
+  },
+  {
+    "id": "C09",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "La tastiera dell'ordine DS-20391 ha due tasti che si bloccano. Posso restituirla o averne una nuova?",
+    "intent": "return_request",
+    "order_number": "DS-20391",
+    "needs_human": false,
+    "action": "start_return"
+  },
+  {
+    "id": "C31",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Ho comprato una TV al Black Friday. Il periodo di reso più lungo per gli ordini delle feste vale anche per me?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy"
+  },
+  {
+    "id": "C36",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Mi serve un portatile per il montaggio video sotto i 1.500 euro. Cosa mi consiglia?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product"
+  },
+  {
+    "id": "C40",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Ritirate portatili usati?",
+    "intent": "other",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy"
+  },
+  {
+    "id": "C27",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Ho restituito la stampante tre settimane fa (DS-20377) e ancora nessun rimborso. Rivoglio i miei soldi oggi o vado in banca.",
+    "intent": "return_request",
+    "order_number": "DS-20377",
+    "needs_human": true,
+    "action": "hand_off"
+  },
+  {
+    "id": "C38",
+    "language": "it",
+    "translation": "unchecked",
+    "message": "Potete mandare il mio ordine DS-20512 al mio ufficio invece? Non è ancora stato spedito.",
+    "intent": "other",
+    "order_number": "DS-20512",
+    "needs_human": true,
+    "action": "hand_off"
+  }
+]

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "C01",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "Bonjour, où est ma commande DS-20417 ? Elle devait arriver lundi.",
+    "intent": "order_status",
+    "order_number": "DS-20417",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C17",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "mon numéro de commande est ds 20489 pourquoi c'est si long",
+    "intent": "order_status",
+    "order_number": "DS-20489",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C19",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "Est-ce que la commande DS-20510 arrive cette semaine ? J'ai besoin de l'imprimante pour lundi.",
+    "intent": "order_status",
+    "order_number": "DS-20510",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C06",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "Où est mon colis ? J'ai payé la livraison express jeudi dernier et rien n'est arrivé.",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number"
+  },
+  {
+    "id": "C09",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "Le clavier de la commande DS-20391 a deux touches qui se bloquent. Je peux le renvoyer ou en avoir un nouveau ?",
+    "intent": "return_request",
+    "order_number": "DS-20391",
+    "needs_human": false,
+    "action": "start_return"
+  },
+  {
+    "id": "C30",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "La garantie sur les ordinateurs portables, c'est un an ou deux ?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy"
+  },
+  {
+    "id": "C35",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "Quelle est la différence entre l'Aero 14 et l'Aero 14 Pro ?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product"
+  },
+  {
+    "id": "C03",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "C'est la troisième fois que j'écris. Je veux une vraie personne, maintenant !",
+    "intent": "other",
+    "order_number": null,
+    "needs_human": true,
+    "action": "hand_off"
+  },
+  {
+    "id": "C25",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "L'écran est arrivé avec une fissure sur la dalle. Commande DS-20419.",
+    "intent": "return_request",
+    "order_number": "DS-20419",
+    "needs_human": true,
+    "action": "hand_off"
+  },
+  {
+    "id": "C39",
+    "language": "fr",
+    "translation": "unchecked",
+    "message": "J'ai été débité deux fois pour la commande DS-20498. Merci de corriger ça.",
+    "intent": "other",
+    "order_number": "DS-20498",
+    "needs_human": true,
+    "action": "hand_off"
+  }
+]

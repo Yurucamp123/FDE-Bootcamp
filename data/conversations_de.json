@@ -1,0 +1,102 @@
+[
+  {
+    "id": "C05",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Meine Bestellung DS-20455 steht immer noch auf „in Bearbeitung“. Wann wird sie verschickt?",
+    "intent": "order_status",
+    "order_number": "DS-20455",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C23",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Hallo, ich habe zwei Monitore bestellt, Bestellung DS-20481. Kommen die zusammen oder getrennt?",
+    "intent": "order_status",
+    "order_number": "DS-20481",
+    "needs_human": false,
+    "action": "give_status"
+  },
+  {
+    "id": "C06",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Wo ist mein Paket? Ich habe letzten Donnerstag Expressversand bezahlt und es ist nichts gekommen.",
+    "intent": "order_status",
+    "order_number": null,
+    "needs_human": false,
+    "action": "ask_order_number"
+  },
+  {
+    "id": "C12",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Wenn ich einen Monitor zurückschicke, übernehmen Sie dann das Porto?",
+    "intent": "policy_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_policy"
+  },
+  {
+    "id": "C24",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Ich möchte die Bestellung DS-20402 zurückgeben. Wie fange ich an?",
+    "intent": "return_request",
+    "order_number": "DS-20402",
+    "needs_human": false,
+    "action": "start_return"
+  },
+  {
+    "id": "C33",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Passt die Grafikkarte Volt 8 in den Vento Mini-PC?",
+    "intent": "product_question",
+    "order_number": null,
+    "needs_human": false,
+    "action": "answer_product"
+  },
+  {
+    "id": "C37",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Ich kaufe für mein kleines Büro ein. Gibt es Rabatt, wenn ich 10 Monitore bestelle?",
+    "intent": "contract_price",
+    "order_number": null,
+    "needs_human": false,
+    "action": "check_buyer_role"
+  },
+  {
+    "id": "C18",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Das ist jetzt der vierte Tag, an dem meine Bestellung DS-20447 „in Zustellung“ ist. Ich habe mir zweimal umsonst freigenommen. Unglaublich.",
+    "intent": "order_status",
+    "order_number": "DS-20447",
+    "needs_human": true,
+    "action": "hand_off"
+  },
+  {
+    "id": "C03",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Ich schreibe jetzt zum dritten Mal. Ich will einen echten Menschen, sofort!",
+    "intent": "other",
+    "order_number": null,
+    "needs_human": true,
+    "action": "hand_off"
+  },
+  {
+    "id": "C10",
+    "language": "de",
+    "translation": "unchecked",
+    "message": "Bestellung DS-20433. Laut Sendungsverfolgung gestern zugestellt, aber hier ist nichts und die Nachbarn haben auch nichts. Es ist ein Laptop für 1.400 Pfund.",
+    "intent": "order_status",
+    "order_number": "DS-20433",
+    "needs_human": true,
+    "action": "hand_off"
+  }
+]
