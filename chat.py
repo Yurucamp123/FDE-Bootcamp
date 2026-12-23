@@ -1,6 +1,7 @@
 """The chat: reads a message, picks one of three results, writes the reply."""
 import logging
 import re
+import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -64,6 +65,7 @@ class Chats:
         self.contact = contact
         self.clock = clock
         self.sessions: dict[str, Session] = {}
+        self.lock = threading.Lock()  # the service answers in threads
 
     def handle(self, message: str, session_id: str | None = None,
                language: str = "en", button: bool = False) -> Reply:
@@ -92,15 +94,16 @@ class Chats:
 
     def _session(self, session_id: str | None) -> tuple[str, Session]:
         """This chat, or a new one. Idle chats are forgotten."""
-        now = self.clock()
-        for old in [key for key, session in self.sessions.items()
-                    if now - session.last_used > IDLE_SECONDS]:
-            del self.sessions[old]
-        if session_id is None or session_id not in self.sessions:
-            session_id = str(uuid.uuid4())
-            self.sessions[session_id] = Session(last_used=now)
-        session = self.sessions[session_id]
-        session.last_used = now
+        with self.lock:
+            now = self.clock()
+            for old in [key for key, session in self.sessions.items()
+                        if now - session.last_used > IDLE_SECONDS]:
+                del self.sessions[old]
+            if session_id is None or session_id not in self.sessions:
+                session_id = str(uuid.uuid4())
+                self.sessions[session_id] = Session(last_used=now)
+            session = self.sessions[session_id]
+            session.last_used = now
         return session_id, session
 
     def _contact(self, language: str) -> tuple[Result, str]:

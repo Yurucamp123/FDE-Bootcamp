@@ -1,6 +1,9 @@
 anthropic>=1.12
 python-dotenv
+fastapi
+uvicorn
 pytest
+httpx2
 ruff
 mypy
 pre-commit
