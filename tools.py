@@ -9,21 +9,28 @@ with open("data/orders.json") as f:
 def find_order(number, customer):
     """One order, only for the customer who owns it."""
     if customer is None:
-        return {"error": "customer not verified yet"}
+        return {"error": "no order data in this chat"}
     for order in ORDERS:
-        if order["number"] == number:
-            if order["customer"] == customer:
-                return order
+        if order["number"] == number and order["customer"] == customer:
+            return order
     return {"error": "no such order for this customer"}
 
 
-def delivery_status(tracking):
-    """The carrier's last status for one parcel."""
+def delivery_status(tracking, customer):
+    """The carrier's last status, only for the customer's own parcel."""
+    if customer is None:
+        return {"error": "no order data in this chat"}
+    own = set()
+    for order in ORDERS:
+        if order["customer"] == customer:
+            own.update(order["tracking"])
+    if tracking not in own:
+        return {"error": "no such parcel for this customer"}
     with open("data/carrier.csv") as f:
         for row in csv.DictReader(f):
             if row["tracking"] == tracking:
                 return row
-    return {"error": "no such parcel"}
+    return {"error": "no such parcel for this customer"}
 
 
 TOOLS = [

@@ -1,39 +1,34 @@
 """The agent loop: Claude asks for tools, our code runs them."""
 import json
 
-from llm import MODEL, client
+import llm
 from tools import TOOLS, delivery_status, find_order
 
 SYSTEM = """You are the DemoStore support assistant.
 Answer questions about orders with the tools, in two or three
-short sentences. Never guess a date or a status. If a tool says
-the customer is not verified, ask them to enter the one-time
-code from their email first."""
+short sentences. Never guess a date or a status. If a tool
+returns an error, say that you cannot show this order here."""
+MAX_ROUNDS = 6
 
 
 def run_tool(name, args, customer):
     """Run the tool Claude asked for, for our customer."""
     if name == "find_order":
         return find_order(args["number"], customer)
-    return delivery_status(args["tracking"])
+    if name == "delivery_status":
+        return delivery_status(args["tracking"], customer)
+    return {"error": "no such tool"}
 
 
 def answer(message, customer, usage=None):
     """Loop until Claude stops asking for tools."""
     messages = [{"role": "user", "content": message}]
-    while True:
-        response = client.messages.create(
-            model=MODEL,
-            max_tokens=1000,
-            output_config={"effort": "low"},
-            system=SYSTEM,
-            tools=TOOLS,
-            messages=messages,
-        )
-        if usage is not None:
-            usage.append(response.usage)
+    for _ in range(MAX_ROUNDS):
+        response = llm.chat(messages, SYSTEM, TOOLS, usage)
+        if response.stop_reason == "end_turn":
+            return llm.text_of(response)
         if response.stop_reason != "tool_use":
-            return response.content[-1].text
+            raise ValueError(f"no answer: {response.stop_reason}")
         messages.append({"role": "assistant",
                          "content": response.content})
         results = []
@@ -45,3 +40,4 @@ def answer(message, customer, usage=None):
                                 "tool_use_id": block.id,
                                 "content": json.dumps(result)})
         messages.append({"role": "user", "content": results})
+    raise ValueError(f"no answer after {MAX_ROUNDS} rounds")

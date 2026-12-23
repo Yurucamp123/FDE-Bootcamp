@@ -1,0 +1,19 @@
+# Run once with the virtual environment active: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: python -m ruff check .
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: mypy
+        entry: python -m mypy .
+        language: system
+        pass_filenames: false
+      - id: fast-tests
+        name: fast tests
+        entry: python -m pytest -q -m "not live"
+        language: system
+        pass_filenames: false
