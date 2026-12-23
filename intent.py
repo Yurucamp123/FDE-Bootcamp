@@ -13,8 +13,11 @@ SCHEMA = {
         },
         "order_number": {"type": ["string", "null"]},
         "needs_human": {"type": "boolean"},
+        "language": {"type": "string",
+                     "enum": ["en", "de", "fr", "it", "other"]},
     },
-    "required": ["summary", "intent", "order_number", "needs_human"],
+    "required": ["summary", "intent", "order_number", "needs_human",
+                 "language"],
     "additionalProperties": False,
 }
 
@@ -22,10 +25,24 @@ PROMPT = """You read one message from a DemoStore customer.
 First explain in one sentence what the customer wants.
 Then choose the intent. Copy the order number if there is one.
 Set needs_human if the customer asks for a person or is angry.
+Set language to the language of the message, or to other if it is
+another language or too short to tell.
+"""
 
-Message: """
+SO_FAR = """
+The chat so far is only there to understand the message. Take the
+order number and the language from the message alone.
+
+Chat so far:
+"""
 
 
-def classify(message, model=MODEL, usage=None):
+def classify(message, model=MODEL, usage=None, history=()):
     """Ask Claude what one customer message is about."""
-    return ask(PROMPT + message, SCHEMA, model, usage)
+    prompt = PROMPT
+    if history:
+        prompt += SO_FAR
+        for turn in history:
+            who = "Customer" if turn["role"] == "user" else "Assistant"
+            prompt += f"{who}: {turn['content']}\n"
+    return ask(prompt + "\nMessage: " + message, SCHEMA, model, usage)

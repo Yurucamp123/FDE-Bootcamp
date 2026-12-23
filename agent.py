@@ -21,10 +21,16 @@ def run_tool(name, args, customer):
 
 
 def answer(message, customer, usage=None):
+    """Answer one message, without a chat before it."""
+    return run([{"role": "user", "content": message}], customer,
+               usage=usage)
+
+
+def run(messages, customer, system=SYSTEM, usage=None):
     """Loop until Claude stops asking for tools."""
-    messages = [{"role": "user", "content": message}]
+    messages = list(messages)
     for _ in range(MAX_ROUNDS):
-        response = llm.chat(messages, SYSTEM, TOOLS, usage)
+        response = llm.chat(messages, system, TOOLS, usage)
         if response.stop_reason == "end_turn":
             return llm.text_of(response)
         if response.stop_reason != "tool_use":
