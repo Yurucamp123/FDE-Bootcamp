@@ -17,3 +17,8 @@ repos:
         entry: python -m pytest -q -m "not live"
         language: system
         pass_filenames: false
+      - id: tsc
+        name: tsc
+        entry: npm --prefix widget run typecheck
+        language: system
+        pass_filenames: false
