@@ -1,0 +1,114 @@
+# Build 1 - plan
+
+## Context
+
+`docs/spec.md` (B1-B6, IT1-IT8, goal G1) asks for a support chat that checks who the customer is, answers "where is my
+order", and passes everything else to a person. The code in `builds/day4` is a demo built from `docs/brief-chat.md`: it
+answers from order data, but has no identity check, opens no case for a person, and has no replay script. This plan
+closes that gap by extending `chat.py` (decided 2026-12-24): code keeps routing each message, and the four languages and the
+reply check stay.
+
+All work stays in `builds/day4`. One phase at a time: each ends in a check, its boxes get ticked, and we stop.
+
+**On approval:** save this plan as `docs/plan.md`, do Phase 1 only, then stop.
+- The present `docs/plan.md` gets replaced. It is a copy of the main project's plan, with every box ticked for work
+  that is not in this folder. The original stays in the repo root's `docs/plan.md`.
+- `docs/prototype.md` does not exist; I used `docs/prototype-plan.md`.
+
+## Where we start
+
+Checked today: 77 fast tests, ruff and mypy pass.
+
+| Spec | Now | Phase |
+|---|---|---|
+| IT1, B6: tools take the customer from code, own orders only | done (`tools.py`, `test_tools.py`) | - |
+| IT7: every model call through `llm.py` | done (`test_only_llm_py_calls_claude`) | - |
+| B2, IT4: status and date only from the tools | done (`texts.show_facts`, `reply_check.py`) | - |
+| B3: ask for the order number | done (`chat.py`) | - |
+| B1, IT2, IT3: one-time code | missing: every chat is `TEST_CUSTOMER` | 1, 2, 3 |
+| B4, B5, IT5: a person gets a case with the chat | missing: only a contact text | 4 |
+| IT6: ten rounds, then a case | six rounds, then an error | 4 |
+| IT8, G1: `replay.py` | missing: only `test_score_live.py` | 5, 6 |
+
+**The checks.** Run in `builds/day4` with the root `.venv` active:
+- Fast checks, every phase: `python -m pytest -q -m "not live"`, `ruff check .`, `mypy .`
+- Replay, phases 5 and 6: `python replay.py`. It calls Claude.
+
+## Phase 1 - the one-time code (B1, IT3)
+- [x] `verify.py`, class `Verifier` with `start(chat_id, email)` and `check(chat_id, code)`. `check` returns the
+      customer's email, or `None`. Clock and outbox path can be set by tests.
+- [x] Six digits from `secrets`, valid 10 minutes, 3 tries, works once and only in the chat that asked for it. A new
+      code replaces the old one. Safe with threads.
+- [x] The code goes to `data/outbox.jsonl`, only for an email with orders. An unknown email gets the same answer, so
+      nobody learns who is a customer.
+- [x] `.gitignore`: `data/outbox.jsonl` and `data/cases.jsonl`.
+- [x] `test_verify.py`: right code; used code; three wrong codes block the right one; just inside and just past 10 minutes;
+      another chat's code; replaced code; unknown email.
+- [x] **Check:** fast checks pass. Nothing in the chat changes yet.
+
+## Phase 2 - the chat asks who you are (B1, B2, B6, IT2)
+- [ ] `chat.py`: the customer moves from `Chats` to `Session`, `None` until a code is checked. Only `Verifier.check`
+      sets it, never the message, the browser or the model.
+- [ ] New result `verify`: an order question in an unverified chat gets a fixed text asking for the code, in four
+      languages. The order number is remembered but not looked up.
+- [ ] `app.py`: `POST /verify/start` (email) and `POST /verify/check` (code), both with the `session_id`.
+- [ ] `config.py`, `.env.example`: `TEST_CUSTOMER` goes away.
+- [ ] Fast tests: `test_unverified_chat_gets_no_order_data`; the owner gets status and promised date after the code;
+      another customer's order still looks unknown; an email in the message or in `/chat` changes nothing.
+- [ ] Move the existing tests, live ones included, to verified sessions. They go through the real code flow with a
+      temporary outbox, so there is no back door.
+- [ ] **Check:** fast checks pass.
+
+## Phase 3 - the code step in the widget (B1)
+- [ ] `App.tsx`, `labels.ts`: email, then code, with "wrong or expired code" and "send a new code", in four languages.
+      Talking to a person never needs a code.
+- [ ] **Check:** fast checks and `npm --prefix widget run build` pass. Then you try it in the browser as Maya: DS-20417
+      (hers) and DS-20433 (not hers), with the code from `data/outbox.jsonl`.
+
+## Phase 4 - a real hand-off (B4, B5, IT5, IT6)
+- [ ] `cases.py`: `open_case(summary, history, customer)` appends to `data/cases.jsonl`. The history comes from the
+      session, never from the model.
+- [ ] `chat.py`: everything that now gets the contact text opens a case: the button, `needs_human`, topics we do not cover, a
+      Claude failure. The summary is the one `intent.classify` already returns, or a fixed one when there is none.
+- [ ] `tools.py`, `agent.py`: a `hand_off(summary)` tool, so the agent can also stop and pass the chat on. `MAX_ROUNDS`
+      becomes 10; after that, a case.
+- [ ] `texts.py`: "a person will take over", in four languages. Sent only when the case was written; otherwise the
+      customer gets the present contact text. One case per chat.
+- [ ] Fast tests: a case for each trigger, with the full chat; the tenth round; a failed write never claims a person was told; an
+      unverified customer still gets a person; logs hold no chat text, and on disk it is only in the case file.
+- [ ] **Check:** fast checks pass.
+
+## Phase 5 - the replay (IT8)
+- [ ] `replay.py`: the 40 conversations through `Chats`, each as a verified session of the order's owner (Maya if there
+      is no number), in parallel. Outbox and cases go to a temporary folder.
+- [ ] It prints the action of each conversation, the score, and every conversation that needed a person but stayed.
+      `answer_policy`, `answer_product`, `start_return` and `check_buyer_role` count as `hand_off`.
+- [ ] A Claude failure also ends in a case, so it would look right: the replay reports it and gives no score.
+- [ ] `test_replay.py`: fast tests of the scoring. `test_score_live.py` reuses it for the translated chats.
+- [ ] **Check:** fast checks pass, and the first replay runs to the end. Its score and misses are written below, untuned.
+
+## Phase 6 - reach G1 and close
+- [ ] If the score is below 36 or a conversation that needs a person stayed: one change at a time, a replay after
+      each, every score written below. We tune only on the 40, and labels do not change.
+- [ ] `test_score_live.py` for German, French and Italian (at least 9 of 10 each). Asks you first.
+- [ ] `docs/quick-fixes.md`: remove what is fixed; add the fake email, the fake cases, no limit on new codes, and chat
+      text in `data/cases.jsonl` until Sofia sets the retention rule (OQ-13).
+- [ ] `docs/brief-chat.md`: a note at the top that the spec replaces its test customer and contact text.
+- [ ] **Check:** the replay shows at least 36 of 40 and nobody who needs a person kept; fast checks and the widget
+      build pass.
+
+## Choices to check
+
+1. **Who she is.** The spec does not say how a customer names herself. She types her email in the widget, and the code
+   goes there.
+2. **Chat text on disk.** The brief said none; the spec wants the chat in the case. The spec wins, and only
+   `data/cases.jsonl` holds it.
+3. **Known miss.** C26 (swap an SSD) is labeled "ask for the order number", but exchanges are not covered, so it is handed off.
+4. **Held-out chats.** They already ran once on this code (19 of 20), so they are no longer a clean test. This plan does not
+   run them again; a fair final score needs new ones from Marco's team.
+5. **Commits.** Only when you ask. The pre-commit hook is not installed in this repo, so I run its checks by hand;
+   `pre-commit install` turns it on for the main folder too, so that is yours to decide.
+
+## Scores
+
+None yet for this plan. Before it, `test_score_live.py` gave 38 of 40.
