@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 import config
 from chat import Chats
+from verify import Verifier
 
 log = logging.getLogger(__name__)
 
@@ -19,9 +20,8 @@ MAX_MESSAGE = 2000  # characters
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """The customer comes from our settings, never from a request."""
-    settings = config.load()
-    app.state.chats = Chats(settings.customer, settings.contact)
+    """A chat has no customer until a one-time code is checked."""
+    app.state.chats = Chats(config.load().contact, Verifier())
     yield
 
 
@@ -44,6 +44,38 @@ class ChatIn(BaseModel):
 class ChatOut(BaseModel):
     session_id: str
     reply: str
+
+
+class CodeIn(BaseModel):
+    session_id: str | None = Field(None, max_length=100)
+    email: str = Field(min_length=1, max_length=254)
+
+
+class CodeOut(BaseModel):
+    session_id: str  # and nothing else: never whether the email is known
+
+
+class CheckIn(BaseModel):
+    session_id: str = Field(max_length=100)
+    code: str = Field(max_length=20)
+
+
+class CheckOut(BaseModel):
+    verified: bool
+
+
+@app.post("/verify/start")
+def verify_start(body: CodeIn, request: Request) -> CodeOut:
+    """Send a one-time code. The answer is the same for every email."""
+    chats: Chats = request.app.state.chats
+    return CodeOut(session_id=chats.send_code(body.email, body.session_id))
+
+
+@app.post("/verify/check")
+def verify_check(body: CheckIn, request: Request) -> CheckOut:
+    """Is the code right? If so, the chat belongs to that customer."""
+    chats: Chats = request.app.state.chats
+    return CheckOut(verified=chats.check_code(body.session_id, body.code))
 
 
 @app.post("/chat")

@@ -6,6 +6,7 @@ It never opens data/held_out.json.
 import json
 import logging
 import re
+import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
@@ -13,7 +14,9 @@ import pytest
 
 import texts
 from chat import Chats
+from fake_inbox import verified_chat
 from tools import ORDERS
+from verify import Verifier
 
 MAYA = "maya.ross@example.com"
 OWNERS = {order["number"]: order["customer"] for order in ORDERS}
@@ -55,8 +58,11 @@ def foreign_data(text, customer, chat):
 
 def run(job):
     language, chat, customer = job
-    return Chats(customer, "help@example.com").handle(
-        chat["message"], language=language)
+    with tempfile.TemporaryDirectory() as folder:
+        chats = Chats("help@example.com",
+                      Verifier(f"{folder}/outbox.jsonl"))
+        return chats.handle(chat["message"], verified_chat(chats, customer),
+                            language)
 
 
 @pytest.mark.parametrize("language", ["de", "fr", "it"])

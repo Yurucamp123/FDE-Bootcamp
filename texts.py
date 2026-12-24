@@ -43,6 +43,23 @@ ASK_NUMBER = {
     "it": "Qual è il numero del suo ordine? È simile a DS-12345.",
 }
 
+# An order question before the one-time code is checked.
+VERIFY = {
+    "en": "Before I can show you an order, I need to check who you are. "
+          "Please enter the email address of your order. If we know it, "
+          "we send you a six-digit code.",
+    "de": "Bevor ich Ihnen eine Bestellung zeigen kann, muss ich prüfen, "
+          "wer Sie sind. Bitte geben Sie die E-Mail-Adresse Ihrer "
+          "Bestellung ein. Wenn wir sie kennen, senden wir Ihnen einen "
+          "sechsstelligen Code.",
+    "fr": "Avant de vous montrer une commande, je dois vérifier votre "
+          "identité. Saisissez l'adresse e-mail de votre commande. Si nous "
+          "la connaissons, nous vous envoyons un code à six chiffres.",
+    "it": "Prima di mostrarle un ordine, devo verificare la sua identità. "
+          "Inserisca l'indirizzo e-mail del suo ordine. Se lo conosciamo, "
+          "le inviamo un codice di sei cifre.",
+}
+
 # The same text for an unknown order and for another customer's order.
 NO_ORDER = {
     "en": "I cannot find order {number} for you. Please check the number. "

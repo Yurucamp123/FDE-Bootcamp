@@ -47,17 +47,17 @@ Checked today: 77 fast tests, ruff and mypy pass.
 - [x] **Check:** fast checks pass. Nothing in the chat changes yet.
 
 ## Phase 2 - the chat asks who you are (B1, B2, B6, IT2)
-- [ ] `chat.py`: the customer moves from `Chats` to `Session`, `None` until a code is checked. Only `Verifier.check`
+- [x] `chat.py`: the customer moves from `Chats` to `Session`, `None` until a code is checked. Only `Verifier.check`
       sets it, never the message, the browser or the model.
-- [ ] New result `verify`: an order question in an unverified chat gets a fixed text asking for the code, in four
+- [x] New result `verify`: an order question in an unverified chat gets a fixed text asking for the code, in four
       languages. The order number is remembered but not looked up.
-- [ ] `app.py`: `POST /verify/start` (email) and `POST /verify/check` (code), both with the `session_id`.
-- [ ] `config.py`, `.env.example`: `TEST_CUSTOMER` goes away.
-- [ ] Fast tests: `test_unverified_chat_gets_no_order_data`; the owner gets status and promised date after the code;
+- [x] `app.py`: `POST /verify/start` (email) and `POST /verify/check` (code), both with the `session_id`.
+- [x] `config.py`, `.env.example`: `TEST_CUSTOMER` goes away.
+- [x] Fast tests: `test_unverified_chat_gets_no_order_data`; the owner gets status and promised date after the code;
       another customer's order still looks unknown; an email in the message or in `/chat` changes nothing.
-- [ ] Move the existing tests, live ones included, to verified sessions. They go through the real code flow with a
+- [x] Move the existing tests, live ones included, to verified sessions. They go through the real code flow with a
       temporary outbox, so there is no back door.
-- [ ] **Check:** fast checks pass.
+- [x] **Check:** fast checks pass.
 
 ## Phase 3 - the code step in the widget (B1)
 - [ ] `App.tsx`, `labels.ts`: email, then code, with "wrong or expired code" and "send a new code", in four languages.

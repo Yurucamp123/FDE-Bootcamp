@@ -1,4 +1,4 @@
-"""The chat: reads a message, picks one of three results, writes the reply."""
+"""The chat: reads a message, picks one of four results, writes the reply."""
 import logging
 import re
 import threading
@@ -13,6 +13,7 @@ import texts
 from intent import classify
 from reply_check import ISO_DATE, is_safe
 from tools import delivery_status, find_order
+from verify import Verifier
 
 log = logging.getLogger(__name__)
 
@@ -29,12 +30,13 @@ do not repeat the list. Write every date as YYYY-MM-DD. Name only statuses
 that the tools returned. If the data does not answer the question, say so.
 Never say that you did something or told somebody."""
 
-Result = Literal["contact", "ask_number", "status"]
+Result = Literal["contact", "verify", "ask_number", "status"]
 
 
 @dataclass
 class Session:
     last_used: float
+    customer: str | None = None  # set by a right one-time code, only
     language: str | None = None  # of the last message we could tell
     order_number: str | None = None
     noticed: bool = False
@@ -55,17 +57,40 @@ def clean_number(said: str) -> str | None:
 
 
 class Chats:
-    """All chats of one customer. Text stays in memory, never on disk."""
+    """All open chats. Text stays in memory, never on disk."""
 
-    def __init__(self, customer: str, contact: str,
+    def __init__(self, contact: str, verifier: Verifier,
                  clock: Callable[[], float] = time.monotonic):
-        if not customer:
-            raise ValueError("the chat needs a customer")
-        self.customer = customer
         self.contact = contact
+        self.verifier = verifier
         self.clock = clock
         self.sessions: dict[str, Session] = {}
         self.lock = threading.Lock()  # the service answers in threads
+
+    def send_code(self, email: str, session_id: str | None = None) -> str:
+        """Send a one-time code for this chat. Return the chat's id."""
+        session_id, _ = self._session(session_id)
+        try:
+            self.verifier.start(session_id, email)
+        except OSError as error:
+            # Only a customer's email gets this far, so the caller must not
+            # see a difference.
+            log.error("no code sent: %s", type(error).__name__)
+        return session_id
+
+    def check_code(self, session_id: str, code: str) -> bool:
+        """The one place where a chat gets its customer."""
+        customer = self.verifier.check(session_id, code)
+        if customer is None:
+            return False
+        session_id, session = self._session(session_id)
+        if session.customer not in (None, customer):
+            # Somebody else now: the old chat holds the first one's orders.
+            session = Session(session.last_used, language=session.language,
+                              noticed=session.noticed)
+            self.sessions[session_id] = session
+        session.customer = customer
+        return True
 
     def handle(self, message: str, session_id: str | None = None,
                language: str = "en", button: bool = False) -> Reply:
@@ -124,15 +149,18 @@ class Chats:
         if fields["order_number"]:
             # A new number we cannot read must not fall back to the old one.
             number = clean_number(fields["order_number"])
+        if session.customer is None:
+            session.order_number = number  # for after the code, not looked up
+            return "verify", texts.VERIFY[language], language
         if number is None:
             return "ask_number", texts.ASK_NUMBER[language], language
         return "status", self._status(
-            message, number, session, language), language
+            message, number, session, session.customer, language), language
 
     def _status(self, message: str, number: str, session: Session,
-                language: str) -> str:
+                customer: str, language: str) -> str:
         """The facts from code, below the agent's words if they are safe."""
-        order = find_order(number, self.customer)
+        order = find_order(number, customer)
         if "error" in order:
             session.order_number = None
             return texts.NO_ORDER[language].format(
@@ -141,7 +169,7 @@ class Chats:
 
         parcels = []
         for tracking in order["tracking"]:
-            parcel = delivery_status(tracking, self.customer)
+            parcel = delivery_status(tracking, customer)
             if "error" not in parcel:
                 parcels.append(parcel)
         facts = texts.show_facts(order, parcels, language)
@@ -150,7 +178,7 @@ class Chats:
                              language=texts.LANGUAGES[language])
         said = agent.run(
             [*session.history, {"role": "user", "content": message}],
-            self.customer, agent.SYSTEM + rules).strip()
+            customer, agent.SYSTEM + rules).strip()
         if not said or not is_safe(said, order, parcels):
             return facts
         said = ISO_DATE.sub(
