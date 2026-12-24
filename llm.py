@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 client = Anthropic()
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-haiku-5-5"
 
 
 def send(usage, **request):

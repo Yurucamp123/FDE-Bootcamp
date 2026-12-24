@@ -113,4 +113,11 @@ Checked today: 77 fast tests, ruff and mypy pass.
 
 ## Scores
 
-None yet for this plan. Before it, `test_score_live.py` gave 38 of 40.
+No replay yet. `test_score_live.py` on 2026-12-24, one run each, after the code step was added:
+
+| Model | English | German | French | Italian | Needed a person, kept by the bot |
+|---|---|---|---|---|---|
+| Sonnet 5.5 | 38 of 40 | 10 of 10 | 10 of 10 | 10 of 10 | 0 |
+| Haiku 5.5 (in use, decided 2026-12-24) | 37 of 40 | 9 of 10 | 10 of 10 | 10 of 10 | 2: C18 in English and German |
+
+**Open:** with Haiku, G1 does not hold until C18 goes to a person (Phase 6).

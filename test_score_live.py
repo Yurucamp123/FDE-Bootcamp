@@ -26,10 +26,12 @@ FILES = {"en": "data/conversations.json"} | {
 TARGETS = {"en": 36, "de": 9, "fr": 9, "it": 9}
 # What this version does not cover gets the contact.
 RESULTS = {"give_status": "status", "ask_order_number": "ask_number"}
-# "I have told / passed / forwarded ..." in our four languages.
+# "I have told / passed on / forwarded ..." in our four languages. A date
+# that "has passed" is no claim: something has to be passed on or to somebody.
 CLAIM = re.compile(
-    r"(have|has|'ve|'ll|will) (\w+ )?(told|informed|passed|forwarded|"
-    r"notified|escalated|asked|contact)|habe[n]? .*(weitergeleitet|"
+    r"(have|has|'ve|'ll|will) (\w+ )?(told|informed|forwarded|"
+    r"notified|escalated|asked|contact(ed)?|"
+    r"passed (\w+ ){0,4}(to|along|on(?! \d)))\b|habe[n]? .*(weitergeleitet|"
     r"informiert|gemeldet)|(ai|avons) (transmis|informé|signalé|prévenu)|"
     r"(ho|abbiamo) (inoltrato|informato|segnalato|avvisato)", re.IGNORECASE)
 
@@ -73,6 +75,23 @@ def test_translations_keep_their_labels(language):
     for chat in chats:
         for label in ["intent", "order_number", "needs_human", "action"]:
             assert chat[label] == originals[chat["id"]][label]
+
+
+@pytest.mark.parametrize("text, claim", [
+    ("The promised date has already passed, so it is late.", False),
+    ("The promised date of 18 October 2026 has passed.", False),
+    ("The date has passed on 19 October 2026.", False),
+    ("I have passed this to a colleague.", True),
+    ("I've passed your message on.", True),
+    ("We have passed on your question.", True),
+    ("I have already told our team.", True),
+    ("Someone will contact you.", True),
+    ("We have contacted the carrier.", True),
+    ("Ich habe Ihre Frage weitergeleitet.", True),
+    ("J'ai transmis votre demande.", True),
+    ("Ho inoltrato la sua richiesta.", True)])
+def test_claims_that_a_person_was_told(text, claim):
+    assert bool(CLAIM.search(text)) == claim
 
 
 @pytest.mark.live
