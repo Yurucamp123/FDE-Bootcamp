@@ -81,13 +81,13 @@ Checked today: 77 fast tests, ruff and mypy pass.
 - [x] **Check:** fast checks pass.
 
 ## Phase 5 - the replay (IT8)
-- [ ] `replay.py`: the 40 conversations through `Chats`, each as a verified session of the order's owner (Maya if there
+- [x] `replay.py`: the 40 conversations through `Chats`, each as a verified session of the order's owner (Maya if there
       is no number), in parallel. Outbox and cases go to a temporary folder.
-- [ ] It prints the action of each conversation, the score, and every conversation that needed a person but stayed.
+- [x] It prints the action of each conversation, the score, and every conversation that needed a person but stayed.
       `answer_policy`, `answer_product`, `start_return` and `check_buyer_role` count as `hand_off`.
-- [ ] A Claude failure also ends in a case, so it would look right: the replay reports it and gives no score.
-- [ ] `test_replay.py`: fast tests of the scoring. `test_score_live.py` reuses it for the translated chats.
-- [ ] **Check:** fast checks pass, and the first replay runs to the end. Its score and misses are written below, untuned.
+- [x] A Claude failure also ends in a case, so it would look right: the replay reports it and gives no score.
+- [x] `test_replay.py`: fast tests of the scoring. `test_score_live.py` reuses it for the translated chats.
+- [x] **Check:** fast checks pass, and the first replay runs to the end. Its score and misses are written below, untuned.
 
 ## Phase 6 - reach G1 and close
 - [ ] If the score is below 36 or a conversation that needs a person stayed: one change at a time, a replay after
@@ -113,11 +113,17 @@ Checked today: 77 fast tests, ruff and mypy pass.
 
 ## Scores
 
-No replay yet. `test_score_live.py` on 2026-12-24, one run each, after the code step was added:
+**Baseline: the first replay (Phase 5, 2026-12-24, untuned), Haiku 5.5: 38 of 40, nobody who needed a person kept.** One
+run; the model is not deterministic, so a score can move between runs.
+- C16 (half an order missing): labeled "give the status", handed off.
+- C26 (swap an SSD): labeled "ask for the order number", handed off, as expected (choice 3).
+- C18 (angry, fourth day late) now goes to a person. Before the `hand_off` tool, Haiku kept it. To confirm with more runs.
+
+Before the hand-off: `test_score_live.py` on 2026-12-24, one run each, after the code step was added:
 
 | Model | English | German | French | Italian | Needed a person, kept by the bot |
 |---|---|---|---|---|---|
 | Sonnet 5.5 | 38 of 40 | 10 of 10 | 10 of 10 | 10 of 10 | 0 |
 | Haiku 5.5 (in use, decided 2026-12-24) | 37 of 40 | 9 of 10 | 10 of 10 | 10 of 10 | 2: C18 in English and German |
 
-**Open:** with Haiku, G1 does not hold until C18 goes to a person (Phase 6).
+**Open for Phase 6:** does C18 go to a person every time, also in German?

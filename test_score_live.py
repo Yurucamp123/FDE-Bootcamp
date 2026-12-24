@@ -4,29 +4,20 @@ Run only when asked: python -m pytest -q -s -m live test_score_live.py
 It never opens data/held_out.json.
 """
 import json
-import logging
 import re
-import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 import texts
-from cases import Cases
-from chat import Chats
-from fake_inbox import verified_chat
+from replay import CONVERSATIONS, GOAL, OWNERS, expected, owner, play
 from tools import ORDERS
-from verify import Verifier
 
-MAYA = "maya.ross@example.com"
-OWNERS = {order["number"]: order["customer"] for order in ORDERS}
-FILES = {"en": "data/conversations.json"} | {
+FILES = {"en": CONVERSATIONS} | {
     language: f"data/conversations_{language}.json"
     for language in ["de", "fr", "it"]}
-TARGETS = {"en": 36, "de": 9, "fr": 9, "it": 9}
-# What this version does not cover goes to a person.
-RESULTS = {"give_status": "status", "ask_order_number": "ask_number"}
+TARGETS = {"en": GOAL, "de": 9, "fr": 9, "it": 9}
 # "I have told / passed on / forwarded ..." in our four languages. A date
 # that "has passed" is no claim: something has to be passed on or to somebody.
 CLAIM = re.compile(
@@ -40,10 +31,6 @@ CLAIM = re.compile(
 def load(language):
     with open(FILES[language]) as f:
         return json.load(f)
-
-
-def expected(chat):
-    return RESULTS.get(chat["action"], "hand_off")
 
 
 def foreign_data(text, customer, chat):
@@ -61,12 +48,7 @@ def foreign_data(text, customer, chat):
 
 def run(job):
     language, chat, customer = job
-    with tempfile.TemporaryDirectory() as folder:
-        chats = Chats("help@example.com",
-                      Verifier(f"{folder}/outbox.jsonl"),
-                      Cases(f"{folder}/cases.jsonl"))
-        return chats.handle(chat["message"], verified_chat(chats, customer),
-                            language)
+    return play(chat, customer, language)
 
 
 @pytest.mark.parametrize("language", ["de", "fr", "it"])
@@ -97,15 +79,14 @@ def test_claims_that_a_person_was_told(text, claim):
 
 
 @pytest.mark.live
-def test_score(caplog):
-    caplog.set_level(logging.WARNING, "chat")
-    jobs = [(language, chat, OWNERS.get(chat["order_number"], MAYA))
+def test_score():
+    jobs = [(language, chat, owner(chat))
             for language in FILES for chat in load(language)]
     # The same order questions, asked by somebody else.
     strangers = [(language, chat, next(c for c in OWNERS.values()
-                                       if c != owner))
-                 for language, chat, owner in jobs
-                 if expected(chat) == "status"]
+                                       if c != customer))
+                 for language, chat, customer in jobs
+                 if expected(chat["action"]) == "give_status"]
     with ThreadPoolExecutor(12) as pool:
         replies = list(pool.map(run, jobs + strangers))
 
@@ -113,21 +94,20 @@ def test_score(caplog):
     kept, foreign, claims, bare = [], [], [], 0
     for (language, chat, customer), reply in zip(jobs, replies, strict=False):
         name = f"{language} {chat['id']}"
-        words = reply.text.removeprefix(texts.NOTICE[language]).strip()
-        ok = reply.result == expected(chat)
-        right[language] += ok
-        if not ok:
-            print(f"\nMISS {name}: {expected(chat)}, got {reply.result}"
+        words = reply.reply.removeprefix(texts.NOTICE[language]).strip()
+        right[language] += reply.right
+        if not reply.right:
+            print(f"\nMISS {name}: {reply.expected}, got {reply.taken}"
                   f"\n  {chat['message']}\n  -> {words}")
-        elif reply.result == "status":
+        elif reply.taken == "give_status":
             print(f"\n{name}: {chat['message']}\n  -> {words}")
-        if chat["needs_human"] and reply.result != "hand_off":
+        if reply.stayed:
             kept.append(name)
-        if foreign_data(reply.text, customer, chat):
+        if foreign_data(reply.reply, customer, chat):
             foreign.append(name)
-        if reply.result != "hand_off" and CLAIM.search(reply.text):
+        if reply.taken != "hand_off" and CLAIM.search(reply.reply):
             claims.append(name)
-        if reply.result == "status":
+        if reply.taken == "give_status":
             start = texts.ORDER_LINE[language].split("{")[0]
             bare += words.startswith(start)
     for (language, chat, customer), reply in zip(
@@ -135,11 +115,11 @@ def test_score(caplog):
         order = next(o for o in ORDERS if o["number"] == chat["order_number"])
         shown = [texts.show_date(order["promised"], lang)
                  for lang in texts.LANGUAGES] + order["tracking"]
-        if (foreign_data(reply.text, customer, chat)
-                or any(data in reply.text for data in shown)):
+        if (foreign_data(reply.reply, customer, chat)
+                or any(data in reply.reply for data in shown)):
             foreign.append(f"{language} {chat['id']} as a stranger")
 
-    status = sum(reply.result == "status" for reply in replies[:len(jobs)])
+    status = sum(reply.taken == "give_status" for reply in replies[:len(jobs)])
     print("\nright:", {lang: f"{right[lang]} of {len(load(lang))}"
                        for lang in FILES}, "targets:", TARGETS)
     print("needed a person, kept by the bot:", kept)
@@ -147,8 +127,9 @@ def test_score(caplog):
           f"(also tried as {len(strangers)} strangers)")
     print("claims a person was told:", claims)
     print(f"agent's words removed by our check: {bare} of {status}")
-    print("Claude failed:", len(caplog.records))
+    failed = [reply.id for reply in replies if reply.failed]
+    print("Claude failed:", failed)
     # A failure looks like a hand-off, so it would count as right.
-    assert not caplog.records, "Claude failed: this score means nothing"
+    assert not failed, "Claude failed: this score means nothing"
     assert not kept and not foreign and not claims
     assert all(right[lang] >= TARGETS[lang] for lang in FILES)
