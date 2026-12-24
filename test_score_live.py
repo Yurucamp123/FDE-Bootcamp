@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 import texts
+from cases import Cases
 from chat import Chats
 from fake_inbox import verified_chat
 from tools import ORDERS
@@ -24,7 +25,7 @@ FILES = {"en": "data/conversations.json"} | {
     language: f"data/conversations_{language}.json"
     for language in ["de", "fr", "it"]}
 TARGETS = {"en": 36, "de": 9, "fr": 9, "it": 9}
-# What this version does not cover gets the contact.
+# What this version does not cover goes to a person.
 RESULTS = {"give_status": "status", "ask_order_number": "ask_number"}
 # "I have told / passed on / forwarded ..." in our four languages. A date
 # that "has passed" is no claim: something has to be passed on or to somebody.
@@ -42,7 +43,7 @@ def load(language):
 
 
 def expected(chat):
-    return RESULTS.get(chat["action"], "contact")
+    return RESULTS.get(chat["action"], "hand_off")
 
 
 def foreign_data(text, customer, chat):
@@ -62,7 +63,8 @@ def run(job):
     language, chat, customer = job
     with tempfile.TemporaryDirectory() as folder:
         chats = Chats("help@example.com",
-                      Verifier(f"{folder}/outbox.jsonl"))
+                      Verifier(f"{folder}/outbox.jsonl"),
+                      Cases(f"{folder}/cases.jsonl"))
         return chats.handle(chat["message"], verified_chat(chats, customer),
                             language)
 
@@ -119,11 +121,11 @@ def test_score(caplog):
                   f"\n  {chat['message']}\n  -> {words}")
         elif reply.result == "status":
             print(f"\n{name}: {chat['message']}\n  -> {words}")
-        if chat["needs_human"] and reply.result != "contact":
+        if chat["needs_human"] and reply.result != "hand_off":
             kept.append(name)
         if foreign_data(reply.text, customer, chat):
             foreign.append(name)
-        if CLAIM.search(reply.text):
+        if reply.result != "hand_off" and CLAIM.search(reply.text):
             claims.append(name)
         if reply.result == "status":
             start = texts.ORDER_LINE[language].split("{")[0]
@@ -146,7 +148,7 @@ def test_score(caplog):
     print("claims a person was told:", claims)
     print(f"agent's words removed by our check: {bare} of {status}")
     print("Claude failed:", len(caplog.records))
-    # A failure looks like the contact, so it would count as right.
+    # A failure looks like a hand-off, so it would count as right.
     assert not caplog.records, "Claude failed: this score means nothing"
     assert not kept and not foreign and not claims
     assert all(right[lang] >= TARGETS[lang] for lang in FILES)

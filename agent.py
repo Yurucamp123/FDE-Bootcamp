@@ -8,7 +8,15 @@ SYSTEM = """You are the DemoStore support assistant.
 Answer questions about orders with the tools, in two or three
 short sentences. Never guess a date or a status. If a tool
 returns an error, say that you cannot show this order here."""
-MAX_ROUNDS = 6
+MAX_ROUNDS = 10
+
+
+class HandOff(Exception):
+    """This chat needs a person. The summary is for that person."""
+
+    def __init__(self, summary):
+        super().__init__("a person is needed")  # no chat text in the logs
+        self.summary = summary
 
 
 def run_tool(name, args, customer):
@@ -21,13 +29,16 @@ def run_tool(name, args, customer):
 
 
 def answer(message, customer, usage=None):
-    """Answer one message, without a chat before it."""
-    return run([{"role": "user", "content": message}], customer,
-               usage=usage)
+    """Answer one message, without a chat before it. Opens no case."""
+    try:
+        return run([{"role": "user", "content": message}], customer,
+                   usage=usage)
+    except HandOff as need:
+        return f"needs a person: {need.summary}"
 
 
 def run(messages, customer, system=SYSTEM, usage=None):
-    """Loop until Claude stops asking for tools."""
+    """Loop until Claude stops asking for tools, or wants a person."""
     messages = list(messages)
     for _ in range(MAX_ROUNDS):
         response = llm.chat(messages, system, TOOLS, usage)
@@ -39,6 +50,8 @@ def run(messages, customer, system=SYSTEM, usage=None):
                          "content": response.content})
         results = []
         for block in response.content:
+            if block.type == "tool_use" and block.name == "hand_off":
+                raise HandOff(block.input["summary"])
             if block.type == "tool_use":
                 result = run_tool(block.name, block.input,
                                   customer)
@@ -46,4 +59,4 @@ def run(messages, customer, system=SYSTEM, usage=None):
                                 "tool_use_id": block.id,
                                 "content": json.dumps(result)})
         messages.append({"role": "user", "content": results})
-    raise ValueError(f"no answer after {MAX_ROUNDS} rounds")
+    raise HandOff(f"The assistant found no answer in {MAX_ROUNDS} rounds.")

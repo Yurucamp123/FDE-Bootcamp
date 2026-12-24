@@ -20,7 +20,20 @@ NOTICE = {
           "Posso commettere errori.",
 }
 
-# Never says that a person was told: in this version nobody is.
+# Only after the case was written: it says that a person was told.
+HAND_OFF = {
+    "en": "I have passed this chat to our support team. A person will take "
+          "over and can read what we wrote here.",
+    "de": "Ich habe diesen Chat an unser Support-Team weitergegeben. Ein "
+          "Mensch übernimmt und kann lesen, was wir hier geschrieben "
+          "haben.",
+    "fr": "J'ai transmis cette conversation à notre service client. Une "
+          "personne va prendre le relais et peut lire nos échanges.",
+    "it": "Ho inoltrato questa chat al nostro servizio clienti. Una "
+          "persona se ne occuperà e potrà leggere ciò che abbiamo scritto.",
+}
+
+# When no case could be written. Never says that a person was told.
 CONTACT = {
     "en": "Our support team can help you with this. Please contact them "
           "here: {contact}. In this chat I can only look up the status "

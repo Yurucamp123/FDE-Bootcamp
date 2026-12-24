@@ -7,7 +7,15 @@ import pytest
 
 import llm
 import texts
-from chat import HISTORY_LIMIT, IDLE_SECONDS, Chats, clean_number
+from cases import Cases
+from chat import (
+    BUTTON,
+    FAILED,
+    HISTORY_LIMIT,
+    IDLE_SECONDS,
+    Chats,
+    clean_number,
+)
 from fake_inbox import last_code, verified_chat
 from reply_check import is_safe
 from tools import ORDERS
@@ -24,9 +32,14 @@ def says(text, stop="end_turn"):
                 content=[Fake(type="text", text=text)])
 
 
+def wants(name, **args):
+    block = Fake(type="tool_use", id="t1", name=name, input=args)
+    return Fake(stop_reason="tool_use", usage=None, content=[block])
+
+
 def reads(intent="order_status", number=None, person=False, language="en"):
     return says(json.dumps({
-        "summary": "", "intent": intent, "order_number": number,
+        "summary": "What she wants.", "intent": intent, "order_number": number,
         "needs_human": person, "language": language}))
 
 
@@ -51,7 +64,8 @@ def claude(monkeypatch):
 
 @pytest.fixture
 def chats(tmp_path):
-    return Chats(CONTACT, Verifier(str(tmp_path / "outbox.jsonl")))
+    return Chats(CONTACT, Verifier(str(tmp_path / "outbox.jsonl")),
+                 Cases(str(tmp_path / "cases.jsonl")))
 
 
 @pytest.fixture
@@ -62,6 +76,15 @@ def maya(chats):
 
 def contact(language="en"):
     return texts.CONTACT[language].format(contact=CONTACT)
+
+
+def saved(chats):
+    """Every line of the case file."""
+    try:
+        with open(chats.cases.path, encoding="utf-8") as f:
+            return [json.loads(line) for line in f]
+    except FileNotFoundError:
+        return []
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -79,9 +102,15 @@ def test_notice_once_per_chat(claude, chats, maya, language):
 def test_button_never_calls_claude(claude, chats, language):
     requests = claude()
     reply = chats.handle("", language=language, button=True)
-    assert reply.result == "contact"
-    assert reply.text == texts.NOTICE[language] + "\n\n" + contact(language)
+    assert reply.result == "hand_off"
+    assert reply.text == (texts.NOTICE[language] + "\n\n"
+                          + texts.HAND_OFF[language])
     assert requests == []
+    [case] = saved(chats)
+    assert case["summary"] == BUTTON
+    assert case["customer"] is None  # a person needs no code
+    assert case["chat"] == [
+        {"role": "user", "content": texts.PERSON[language]}]
 
 
 @pytest.mark.parametrize("read", [
@@ -89,12 +118,77 @@ def test_button_never_calls_claude(claude, chats, language):
     reads("return_request", "DS-20417"),
     reads("policy_question"), reads("product_question"),
     reads("contract_price"), reads("other")])
-def test_everything_else_gets_the_contact(claude, chats, read):
+def test_everything_else_goes_to_a_person(claude, chats, read):
     requests = claude(read)
     reply = chats.handle("Hello")
-    assert reply.result == "contact"
-    assert reply.text.endswith(contact())
+    assert reply.result == "hand_off"
+    assert reply.text.endswith(texts.HAND_OFF["en"])
     assert len(requests) == 1  # the agent never sees it
+    [case] = saved(chats)
+    assert case["summary"] == "What she wants."
+    assert case["customer"] is None
+
+
+def test_the_case_has_the_whole_chat(claude, chats, maya):
+    """B4: also the part that is too old for Claude."""
+    claude(*[reads()] * HISTORY_LIMIT, reads(person=True))
+    first = chats.handle("Message 0", maya)
+    for number in range(1, HISTORY_LIMIT):
+        chats.handle(f"Message {number}", maya)
+    chats.handle("A person, please", maya)
+    [case] = saved(chats)
+    assert case["customer"] == MAYA
+    assert len(case["chat"]) == 2 * HISTORY_LIMIT + 1
+    assert case["chat"][0] == {"role": "user", "content": "Message 0"}
+    assert case["chat"][1]["content"] in first.text
+    assert case["chat"][-1] == {"role": "user",
+                                "content": "A person, please"}
+
+
+def test_the_agent_can_hand_off(claude, chats, maya):
+    claude(reads(number="DS-20417"),
+           wants("hand_off", summary="Fourth day late, she is angry."))
+    reply = chats.handle("Where is DS-20417? Unbelievable.", maya)
+    assert reply.result == "hand_off"
+    assert reply.text.endswith(texts.HAND_OFF["en"])
+    [case] = saved(chats)
+    assert case["summary"] == "Fourth day late, she is angry."
+    assert case["customer"] == MAYA
+
+
+def test_ten_rounds_then_a_person(claude, chats, maya):
+    requests = claude(reads(number="DS-20417"),
+                      *[wants("find_order", number="DS-20417")] * 20)
+    reply = chats.handle("Where is DS-20417?", maya)
+    assert reply.result == "hand_off"
+    assert len(requests) == 1 + 10
+    assert "10 rounds" in saved(chats)[0]["summary"]
+
+
+def test_one_case_per_chat_and_it_stays_up_to_date(claude, chats):
+    claude(reads("other"))
+    first = chats.handle("", button=True)
+    chats.handle("It is about my invoice", first.session_id)
+    old, new = saved(chats)
+    assert old["case"] == new["case"]
+    assert new["chat"][:1] == old["chat"]
+    assert new["chat"][-1]["content"] == "It is about my invoice"
+    chats.handle("", button=True)  # another chat
+    assert saved(chats)[-1]["case"] != old["case"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_no_case_no_word_of_a_person(chats, tmp_path, caplog, language):
+    chats.cases.path = str(tmp_path / "missing" / "cases.jsonl")
+    reply = chats.handle("", language=language, button=True)
+    assert reply.result == "contact"
+    assert reply.text.endswith(contact(language))
+    assert "no case saved: FileNotFoundError" in caplog.text
+    # The next try can still open one.
+    chats.cases.path = str(tmp_path / "cases.jsonl")
+    again = chats.handle("", reply.session_id, language, button=True)
+    assert again.result == "hand_off"
+    assert len(saved(chats)) == 1
 
 
 def test_number_then_follow_up_without_it(claude, chats, maya):
@@ -167,8 +261,9 @@ def test_invented_words_are_removed(claude, chats, maya, invented):
 def test_claude_fails(claude, chats, maya, caplog, replies):
     claude(*replies)
     reply = chats.handle("Where is my secret order?", maya)
-    assert reply.result == "contact"
-    assert reply.text == texts.NOTICE["en"] + "\n\n" + contact()
+    assert reply.result == "hand_off"
+    assert reply.text == texts.NOTICE["en"] + "\n\n" + texts.HAND_OFF["en"]
+    assert saved(chats)[0]["summary"] == FAILED
     assert "secret" not in caplog.text
 
 
@@ -185,13 +280,14 @@ def test_idle_chat_is_forgotten(chats):
     assert len(chats.sessions) == 1
 
 
-def test_history_has_a_limit(chats):
-    chat = None
+def test_claude_sees_only_the_last_messages(claude, chats, maya):
     for _ in range(HISTORY_LIMIT):
-        chat = chats.handle("", chat, button=True).session_id
-    history = chats.sessions[chat].history
-    assert len(history) == HISTORY_LIMIT
-    assert history[0]["role"] == "user"
+        chats.handle("", maya, button=True)
+    requests = claude(reads(number="DS-20417"), says("Hello."))
+    chats.handle("Where is DS-20417?", maya)
+    messages = requests[1]["messages"]
+    assert len(messages) == HISTORY_LIMIT + 1
+    assert messages[0]["role"] == "user"
 
 
 def data_of(order):

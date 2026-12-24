@@ -64,21 +64,21 @@ Checked today: 77 fast tests, ruff and mypy pass.
       The service itself never needs a code for a person; the page does (see below).
 - [x] The question box and "Talk to a person" show only after the code (asked for on 2026-12-24). Marco has to confirm
       this change to B4: it goes against "a way to a person is always open" in the main `docs/autonomy.md`.
-- [ ] **Check:** fast checks and `npm --prefix widget run build` pass. Then you try it in the browser as Maya: DS-20417
+- [x] **Check:** fast checks and `npm --prefix widget run build` pass. Then you try it in the browser as Maya: DS-20417
       (hers) and DS-20433 (not hers), with the code from `data/outbox.jsonl`.
 
 ## Phase 4 - a real hand-off (B4, B5, IT5, IT6)
-- [ ] `cases.py`: `open_case(summary, history, customer)` appends to `data/cases.jsonl`. The history comes from the
+- [x] `cases.py`: `save(summary, history, customer)` appends to `data/cases.jsonl`. The history comes from the
       session, never from the model.
-- [ ] `chat.py`: everything that now gets the contact text opens a case: the button, `needs_human`, topics we do not cover, a
+- [x] `chat.py`: everything that now gets the contact text opens a case: the button, `needs_human`, topics we do not cover, a
       Claude failure. The summary is the one `intent.classify` already returns, or a fixed one when there is none.
-- [ ] `tools.py`, `agent.py`: a `hand_off(summary)` tool, so the agent can also stop and pass the chat on. `MAX_ROUNDS`
+- [x] `tools.py`, `agent.py`: a `hand_off(summary)` tool, so the agent can also stop and pass the chat on. `MAX_ROUNDS`
       becomes 10; after that, a case.
-- [ ] `texts.py`: "a person will take over", in four languages. Sent only when the case was written; otherwise the
-      customer gets the present contact text. One case per chat.
-- [ ] Fast tests: a case for each trigger, with the full chat; the tenth round; a failed write never claims a person was told; an
+- [x] `texts.py`: "a person will take over", in four languages. Sent only when the case was written; otherwise the
+      customer gets the present contact text. One case per chat: a later hand-off saves it again with the longer chat.
+- [x] Fast tests: a case for each trigger, with the full chat; the tenth round; a failed write never claims a person was told; an
       unverified customer still gets a person; logs hold no chat text, and on disk it is only in the case file.
-- [ ] **Check:** fast checks pass.
+- [x] **Check:** fast checks pass.
 
 ## Phase 5 - the replay (IT8)
 - [ ] `replay.py`: the 40 conversations through `Chats`, each as a verified session of the order's owner (Maya if there

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 import app as service
 import config
 import texts
+from cases import Cases
 from test_chat import claude, reads, says  # noqa: F401 - a fixture
 from verify import Verifier
 
@@ -35,9 +36,15 @@ def outbox(tmp_path):
 
 
 @pytest.fixture
-def client(monkeypatch, outbox):
+def case_file(tmp_path):
+    return tmp_path / "cases.jsonl"
+
+
+@pytest.fixture
+def client(monkeypatch, outbox, case_file):
     monkeypatch.setenv("SUPPORT_CONTACT", CONTACT)
     monkeypatch.setattr(service, "Verifier", lambda: Verifier(str(outbox)))
+    monkeypatch.setattr(service, "Cases", lambda: Cases(str(case_file)))
     with TestClient(service.app) as client:
         yield client
 
@@ -103,7 +110,7 @@ def test_button_in_the_widgets_language(client):
     reply = client.post("/chat", json={
         "talk_to_person": True, "language": "de"}).json()["reply"]
     assert reply == (texts.NOTICE["de"] + "\n\n"
-                     + texts.CONTACT["de"].format(contact=CONTACT))
+                     + texts.HAND_OFF["de"])
 
 
 @pytest.mark.parametrize("body", [
@@ -114,8 +121,8 @@ def test_bad_requests(client, body):
 
 
 @pytest.mark.parametrize("broken", [False, True])
-def test_no_chat_text_in_logs_or_on_disk(
-        claude, client, caplog, monkeypatch, broken):  # noqa: F811
+def test_chat_text_only_in_the_case_file(
+        claude, client, case_file, caplog, monkeypatch, broken):  # noqa: F811
     caplog.set_level(logging.DEBUG)
     before = files()
     secret = "my secret order"
@@ -131,6 +138,9 @@ def test_no_chat_text_in_logs_or_on_disk(
     assert secret not in caplog.text
     assert secret not in reply.text
     assert files() == before
+    assert case_file.exists() != broken
+    if not broken:
+        assert secret in case_file.read_text()
 
 
 def test_contact_has_a_placeholder(monkeypatch):

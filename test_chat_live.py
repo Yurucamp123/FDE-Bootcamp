@@ -4,6 +4,7 @@ python -m pytest -q -s -m live test_chat_live.py
 import pytest
 
 import texts
+from cases import Cases
 from chat import Chats
 from fake_inbox import verified_chat
 from verify import Verifier
@@ -14,7 +15,8 @@ MAYA = "maya.ross@example.com"
 @pytest.mark.live
 def test_maya_asks_for_her_order(tmp_path):
     chats = Chats("help@example.com",
-                  Verifier(str(tmp_path / "outbox.jsonl")))
+                  Verifier(str(tmp_path / "outbox.jsonl")),
+                  Cases(str(tmp_path / "cases.jsonl")))
     asked = chats.handle("Where is my order DS-20417?")
     print(f"\nNot verified: [{asked.result}] {asked.text}")
     assert asked.result == "verify"

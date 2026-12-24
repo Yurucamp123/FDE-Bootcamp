@@ -47,7 +47,7 @@ DAY_WORDS = re.compile(
     r"luglio|agosto|settembre|ottobre|dicembre)\b")
 MAY = re.compile(r"\bMay\b")
 
-# Nobody is told anything in this version, so the agent may not say so.
+# Only our own text says that a person was told, after the case is written.
 PEOPLE = re.compile(
     r"\b(team|colleague|forwarded|escalated|passed (it|this|you)|informed|"
     r"notified|kolleg|mitarbeiter|weitergeleitet|informiert|"

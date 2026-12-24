@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
 import config
+from cases import Cases
 from chat import Chats
 from verify import Verifier
 
@@ -21,7 +22,7 @@ MAX_MESSAGE = 2000  # characters
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """A chat has no customer until a one-time code is checked."""
-    app.state.chats = Chats(config.load().contact, Verifier())
+    app.state.chats = Chats(config.load().contact, Verifier(), Cases())
     yield
 
 

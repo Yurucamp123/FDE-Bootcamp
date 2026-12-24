@@ -66,9 +66,24 @@ def test_unknown_tool_is_an_error():
 
 def test_loop_ends(claude):
     requests = claude(*[wants("find_order", number="DS-20417")] * 20)
-    with pytest.raises(ValueError, match="rounds"):
-        agent.answer("Where is DS-20417?", MAYA)
-    assert len(requests) == agent.MAX_ROUNDS
+    with pytest.raises(agent.HandOff) as need:
+        agent.run([{"role": "user", "content": "Where is it?"}], MAYA)
+    assert "10 rounds" in need.value.summary
+    assert len(requests) == agent.MAX_ROUNDS == 10
+
+
+def test_hand_off_stops_the_loop(claude):
+    requests = claude(wants("hand_off", summary="She is angry."))
+    with pytest.raises(agent.HandOff) as need:
+        agent.run([{"role": "user", "content": "Unbelievable!"}], MAYA)
+    assert need.value.summary == "She is angry."
+    assert "angry" not in str(need.value)  # it could end up in a log
+    assert len(requests) == 1
+
+
+def test_scripts_show_a_hand_off(claude):
+    claude(wants("hand_off", summary="She is angry."))
+    assert agent.answer("Hm!", MAYA) == "needs a person: She is angry."
 
 
 @pytest.mark.parametrize("stop", ["refusal", "max_tokens"])

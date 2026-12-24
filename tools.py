@@ -54,4 +54,19 @@ TOOLS = [
             "required": ["tracking"],
         },
     },
+    {
+        "name": "hand_off",  # agent.py stops the loop, chat.py opens the case
+        "description": "Pass the chat to a person. Use it when the "
+        "customer asks for a person, is angry, or has a problem that the "
+        "order's status cannot solve: a parcel marked delivered that is "
+        "not there, damage, a wrong charge, a change to an order. Do not "
+        "use it for a question about when or where an order comes, even "
+        "a late one. The summary tells the person in one or two "
+        "sentences what the customer needs.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"summary": {"type": "string"}},
+            "required": ["summary"],
+        },
+    },
 ]

@@ -1,4 +1,4 @@
-"""The chat: reads a message, picks one of four results, writes the reply."""
+"""The chat: reads a message, picks a result, writes the reply."""
 import logging
 import re
 import threading
@@ -10,6 +10,8 @@ from typing import Literal
 
 import agent
 import texts
+from agent import HandOff
+from cases import Cases
 from intent import classify
 from reply_check import ISO_DATE, is_safe
 from tools import delivery_status, find_order
@@ -18,7 +20,9 @@ from verify import Verifier
 log = logging.getLogger(__name__)
 
 IDLE_SECONDS = 60 * 60
-HISTORY_LIMIT = 20  # messages; an even number, so it starts with the customer
+HISTORY_LIMIT = 20  # messages Claude sees; even, so the customer is first
+BUTTON = "The customer pressed the button to talk to a person."
+FAILED = "The assistant failed and could not answer."
 ORDER_NUMBER = re.compile(r"(?:DS)?[\s-]*(\d{5})", re.IGNORECASE)
 
 RULES = """
@@ -30,7 +34,8 @@ do not repeat the list. Write every date as YYYY-MM-DD. Name only statuses
 that the tools returned. If the data does not answer the question, say so.
 Never say that you did something or told somebody."""
 
-Result = Literal["contact", "verify", "ask_number", "status"]
+# "contact" is only for a hand-off that could not be written.
+Result = Literal["hand_off", "contact", "verify", "ask_number", "status"]
 
 
 @dataclass
@@ -40,7 +45,12 @@ class Session:
     language: str | None = None  # of the last message we could tell
     order_number: str | None = None
     noticed: bool = False
-    history: list[dict] = field(default_factory=list)
+    case_id: str | None = None  # one case per chat
+    history: list[dict] = field(default_factory=list)  # all, for the case
+
+    def recent(self) -> list[dict]:
+        """The part of the chat that Claude sees."""
+        return self.history[-HISTORY_LIMIT:]
 
 
 @dataclass
@@ -57,12 +67,13 @@ def clean_number(said: str) -> str | None:
 
 
 class Chats:
-    """All open chats. Text stays in memory, never on disk."""
+    """All open chats. Text stays in memory; only a case goes to disk."""
 
-    def __init__(self, contact: str, verifier: Verifier,
+    def __init__(self, contact: str, verifier: Verifier, cases: Cases,
                  clock: Callable[[], float] = time.monotonic):
         self.contact = contact
         self.verifier = verifier
+        self.cases = cases
         self.clock = clock
         self.sessions: dict[str, Session] = {}
         self.lock = threading.Lock()  # the service answers in threads
@@ -98,20 +109,24 @@ class Chats:
         session_id, session = self._session(session_id)
         if button:
             message = texts.PERSON[language]
-            result, text = self._contact(language)
+            result, text = self._hand_off(message, session, BUTTON, language)
         else:
             try:
                 result, text, language = self._answer(
                     message, session, language)
+            except HandOff as need:
+                language = session.language or language
+                result, text = self._hand_off(
+                    message, session, need.summary, language)
             except Exception as error:  # noqa: BLE001 - never without a reply
                 # Only the type: the error's text may quote the customer.
                 log.warning("no answer: %s", type(error).__name__)
                 language = session.language or language
-                result, text = self._contact(language)
+                result, text = self._hand_off(
+                    message, session, FAILED, language)
 
         session.history += [{"role": "user", "content": message},
                             {"role": "assistant", "content": text}]
-        del session.history[:-HISTORY_LIMIT]
         if not session.noticed:
             session.noticed = True
             text = texts.NOTICE[language] + "\n\n" + text
@@ -131,19 +146,29 @@ class Chats:
             session.last_used = now
         return session_id, session
 
-    def _contact(self, language: str) -> tuple[Result, str]:
-        return "contact", texts.CONTACT[language].format(contact=self.contact)
+    def _hand_off(self, message: str, session: Session, summary: str,
+                  language: str) -> tuple[Result, str]:
+        """A case with the chat so far. No case, no word of a person."""
+        chat = [*session.history, {"role": "user", "content": message}]
+        try:
+            session.case_id = self.cases.save(
+                summary, chat, session.customer, session.case_id)
+        except Exception as error:  # noqa: BLE001 - never without a reply
+            log.error("no case saved: %s", type(error).__name__)
+            return "contact", texts.CONTACT[language].format(
+                contact=self.contact)
+        return "hand_off", texts.HAND_OFF[language]
 
     def _answer(self, message: str, session: Session,
                 language: str) -> tuple[Result, str, str]:
-        """The result, the reply and its language."""
-        fields = classify(message, history=session.history)
+        """The result, the reply and its language, or HandOff."""
+        fields = classify(message, history=session.recent())
         if fields["language"] in texts.LANGUAGES:
             session.language = fields["language"]
         language = session.language or language
 
         if fields["needs_human"] or fields["intent"] != "order_status":
-            return *self._contact(language), language
+            raise HandOff(fields["summary"])
 
         number = session.order_number
         if fields["order_number"]:
@@ -177,7 +202,7 @@ class Chats:
         rules = RULES.format(number=number,
                              language=texts.LANGUAGES[language])
         said = agent.run(
-            [*session.history, {"role": "user", "content": message}],
+            [*session.recent(), {"role": "user", "content": message}],
             customer, agent.SYSTEM + rules).strip()
         if not said or not is_safe(said, order, parcels):
             return facts
