@@ -5,7 +5,11 @@ Done the quick way for the demo. Each needs the right way before real customers.
 | Where | Quick now | The right way |
 |---|---|---|
 | `chat.py` | Chats live in the memory of one process; a restart ends them | A store with the retention rule Sofia sets (OQ-13) |
-| `chat.py` | Every chat belongs to one test customer | An identity check, for example a one-time code |
+| `verify.py` | The email is a fake: codes go to `data/outbox.jsonl`, in plain text | A real email service; codes are never written to a file |
+| `verify.py` | 3 tries per code, but no limit on new codes | A limit on codes per email and per visitor |
+| `cases.py` | ServiceNow is a fake: cases go to `data/cases.jsonl`, and nobody reads them, but the customer reads that a person takes over | Real ServiceNow cases, and a person who answers in the chat |
+| `cases.py` | Chat text and the customer's email stay in `data/cases.jsonl` for good | The retention rule Sofia sets (OQ-13) |
+| `intent.py` | The rule for angry customers was written with one labeled chat (C18) in view | Measured on new messages from Marco's team |
 | `chat.py` | One order per message: with two numbers, only one is answered | Facts for every order the customer names |
 | `texts.py` | German, French and Italian are unchecked | A native speaker on Marco's team reads them |
 | `config.py` | The support contact is a placeholder | The real contact, from Marco |

@@ -61,6 +61,22 @@ def test_translations_keep_their_labels(language):
             assert chat[label] == originals[chat["id"]][label]
 
 
+def only_facts(words, number, language):
+    """True if the reply starts with our facts: the agent's words are gone."""
+    start = texts.ORDER_LINE[language].split("{status}")[0]
+    return words.startswith(start.format(number=number))
+
+
+@pytest.mark.parametrize("language", list(texts.LANGUAGES))
+def test_the_agents_words_are_not_taken_for_our_facts(language):
+    order = ORDERS[0]
+    facts = texts.show_facts(order, [], language)
+    name = texts.ORDER_LINE[language].split("{")[0] + order["number"]
+    assert only_facts(facts, order["number"], language)
+    assert not only_facts(f"{name} is late.\n\n{facts}", order["number"],
+                          language)
+
+
 @pytest.mark.parametrize("text, claim", [
     ("The promised date has already passed, so it is late.", False),
     ("The promised date of 18 October 2026 has passed.", False),
@@ -108,8 +124,7 @@ def test_score():
         if reply.taken != "hand_off" and CLAIM.search(reply.reply):
             claims.append(name)
         if reply.taken == "give_status":
-            start = texts.ORDER_LINE[language].split("{")[0]
-            bare += words.startswith(start)
+            bare += only_facts(words, chat["order_number"], language)
     for (language, chat, customer), reply in zip(
             strangers, replies[len(jobs):], strict=True):
         order = next(o for o in ORDERS if o["number"] == chat["order_number"])

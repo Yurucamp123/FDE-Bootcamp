@@ -90,13 +90,13 @@ Checked today: 77 fast tests, ruff and mypy pass.
 - [x] **Check:** fast checks pass, and the first replay runs to the end. Its score and misses are written below, untuned.
 
 ## Phase 6 - reach G1 and close
-- [ ] If the score is below 36 or a conversation that needs a person stayed: one change at a time, a replay after
+- [x] If the score is below 36 or a conversation that needs a person stayed: one change at a time, a replay after
       each, every score written below. We tune only on the 40, and labels do not change.
-- [ ] `test_score_live.py` for German, French and Italian (at least 9 of 10 each). Asks you first.
-- [ ] `docs/quick-fixes.md`: remove what is fixed; add the fake email, the fake cases, no limit on new codes, and chat
+- [x] `test_score_live.py` for German, French and Italian (at least 9 of 10 each). Asks you first.
+- [x] `docs/quick-fixes.md`: remove what is fixed; add the fake email, the fake cases, no limit on new codes, and chat
       text in `data/cases.jsonl` until Sofia sets the retention rule (OQ-13).
-- [ ] `docs/brief-chat.md`: a note at the top that the spec replaces its test customer and contact text.
-- [ ] **Check:** the replay shows at least 36 of 40 and nobody who needs a person kept; fast checks and the widget
+- [x] `docs/brief-chat.md`: a note at the top that the spec replaces its test customer and contact text.
+- [x] **Check:** the replay shows at least 36 of 40 and nobody who needs a person kept; fast checks and the widget
       build pass.
 
 ## Choices to check
@@ -117,7 +117,10 @@ Checked today: 77 fast tests, ruff and mypy pass.
 run; the model is not deterministic, so a score can move between runs.
 - C16 (half an order missing): labeled "give the status", handed off.
 - C26 (swap an SSD): labeled "ask for the order number", handed off, as expected (choice 3).
-- C18 (angry, fourth day late) now goes to a person. Before the `hand_off` tool, Haiku kept it. To confirm with more runs.
+- C18 (angry, fourth day late) went to a person. Haiku had kept it in the run before the hand-off.
+
+**Second replay, same code: 38 of 40, nobody kept, the same two misses.** All 28 hand-offs, C18 too, came from the first
+reading (`intent.py`), not from the agent's `hand_off` tool.
 
 Before the hand-off: `test_score_live.py` on 2026-12-24, one run each, after the code step was added:
 
@@ -126,4 +129,16 @@ Before the hand-off: `test_score_live.py` on 2026-12-24, one run each, after the
 | Sonnet 5.5 | 38 of 40 | 10 of 10 | 10 of 10 | 10 of 10 | 0 |
 | Haiku 5.5 (in use, decided 2026-12-24) | 37 of 40 | 9 of 10 | 10 of 10 | 10 of 10 | 2: C18 in English and German |
 
-**Open for Phase 6:** does C18 go to a person every time, also in German?
+**Phase 6, change 1 (`intent.py`: anger comes before lateness), Haiku 5.5:**
+
+| | Before | After |
+|---|---|---|
+| C18 kept by the bot, 10 tries each | 3 in English, 3 in German | 0 and 0 |
+| Calm questions about late orders (C06, C17, C19, C21), 5 tries each | not run | 20 of 20 right |
+| Replay | 38 of 40, twice; nobody kept | 38 of 40, nobody kept |
+
+The two replays before the change passed by luck: C18 was kept in 6 of 20 tries. One replay alone does not show G1.
+
+**Final score of Build 1 (2026-12-24, one run of `test_score_live.py` after change 1), Haiku 5.5:** English 38 of 40; German,
+French and Italian 10 of 10 each. Nobody who needed a person was kept, no other customer's data was shown (also tried
+as 20 strangers), and no reply claimed a hand-off that did not happen. Misses: C16 and C26, both handed off. **G1 holds.**
