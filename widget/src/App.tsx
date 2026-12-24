@@ -1,5 +1,6 @@
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { browserLanguage, LABELS, type Language, LANGUAGES } from "./labels";
+import Verify from "./Verify";
 
 /** A question and, later, its reply. They wait in line for each other. */
 interface Turn {
@@ -16,10 +17,22 @@ interface ChatReply {
 
 const MAX_MESSAGE = 2000; // as in app.py
 
+async function post<T>(path: string, body: object): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`status ${response.status}`);
+  return response.json();
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>(browserLanguage);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
+  // Only for the page: the service decides what a chat may see.
+  const [verified, setVerified] = useState(false);
   const sessionId = useRef<string | null>(null);
   const queue = useRef(Promise.resolve()); // ends when the last one is answered
   const nextId = useRef(0);
@@ -59,23 +72,49 @@ export default function App() {
   async function deliver(id: number, message: string, talkToPerson: boolean) {
     update(id, { state: "typing" });
     try {
-      const response = await fetch("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: sessionId.current,
-          message,
-          language,
-          talk_to_person: talkToPerson,
-        }),
+      const data = await post<ChatReply>("/chat", {
+        session_id: sessionId.current,
+        message,
+        language,
+        talk_to_person: talkToPerson,
       });
-      if (!response.ok) throw new Error(`status ${response.status}`);
-      const data: ChatReply = await response.json();
+      // Another id is a new chat: the service forgot the idle one.
+      if (data.session_id !== sessionId.current) setVerified(false);
       sessionId.current = data.session_id;
       update(id, { state: "answered", reply: data.reply });
     } catch {
       update(id, { state: "failed", reply: labels.error });
     }
+  }
+
+  /** In line with the messages, so that all of them share one chat. */
+  function inLine<T>(request: () => Promise<T>): Promise<T> {
+    const result = queue.current.then(request);
+    queue.current = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  function sendCode(email: string) {
+    return inLine(async () => {
+      const data = await post<{ session_id: string }>("/verify/start", {
+        session_id: sessionId.current,
+        email,
+      });
+      sessionId.current = data.session_id;
+    });
+  }
+
+  function checkCode(code: string) {
+    return inLine(async () => {
+      const data = await post<{ verified: boolean }>("/verify/check", {
+        session_id: sessionId.current,
+        code,
+      });
+      return data.verified;
+    });
   }
 
   function submit(event: FormEvent) {
@@ -103,8 +142,23 @@ export default function App() {
         </select>
       </header>
 
+      {verified ? (
+        <p className="verified" role="status">
+          {labels.verified}
+        </p>
+      ) : (
+        <Verify
+          labels={labels}
+          sendCode={sendCode}
+          checkCode={checkCode}
+          onVerified={() => setVerified(true)}
+        />
+      )}
+
       <div className="messages" role="log" aria-live="polite">
-        {turns.length === 0 && <p className="hint">{labels.hint}</p>}
+        {verified && turns.length === 0 && (
+          <p className="hint">{labels.hint}</p>
+        )}
         {turns.map((turn) => (
           <Fragment key={turn.id}>
             <p className="message customer">{turn.question}</p>
@@ -125,26 +179,29 @@ export default function App() {
         <div ref={end} />
       </div>
 
-      <footer>
-        <form onSubmit={submit}>
-          <input
-            ref={input}
-            aria-label={labels.question}
-            placeholder={labels.question}
-            value={text}
-            maxLength={MAX_MESSAGE}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <button type="submit">{labels.send}</button>
-        </form>
-        <button
-          type="button"
-          className="person"
-          onClick={() => send(labels.askForPerson, true)}
-        >
-          {labels.person}
-        </button>
-      </footer>
+      {verified && (
+        <footer>
+          <form onSubmit={submit}>
+            <input
+              ref={input}
+              autoFocus
+              aria-label={labels.question}
+              placeholder={labels.question}
+              value={text}
+              maxLength={MAX_MESSAGE}
+              onChange={(event) => setText(event.target.value)}
+            />
+            <button type="submit">{labels.send}</button>
+          </form>
+          <button
+            type="button"
+            className="person"
+            onClick={() => send(labels.askForPerson, true)}
+          >
+            {labels.person}
+          </button>
+        </footer>
+      )}
     </main>
   );
 }

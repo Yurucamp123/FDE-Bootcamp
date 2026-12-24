@@ -60,8 +60,10 @@ Checked today: 77 fast tests, ruff and mypy pass.
 - [x] **Check:** fast checks pass.
 
 ## Phase 3 - the code step in the widget (B1)
-- [ ] `App.tsx`, `labels.ts`: email, then code, with "wrong or expired code" and "send a new code", in four languages.
-      Talking to a person never needs a code.
+- [x] `App.tsx`, `labels.ts`: email, then code, with "wrong or expired code" and "send a new code", in four languages.
+      The service itself never needs a code for a person; the page does (see below).
+- [x] The question box and "Talk to a person" show only after the code (asked for on 2026-12-24). Marco has to confirm
+      this change to B4: it goes against "a way to a person is always open" in the main `docs/autonomy.md`.
 - [ ] **Check:** fast checks and `npm --prefix widget run build` pass. Then you try it in the browser as Maya: DS-20417
       (hers) and DS-20433 (not hers), with the code from `data/outbox.jsonl`.
 

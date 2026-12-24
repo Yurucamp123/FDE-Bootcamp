@@ -13,7 +13,7 @@ names the business line it serves, and every test names its line too. When a dec
 | B1 | A customer who is not verified sees no order data. Verified means she typed the one-time code we sent to her email. |
 | B2 | A verified customer who asks about her order gets its status and the promised date, as DemoStore's systems have them. |
 | B3 | A customer who did not give an order number is asked for it. |
-| B4 | A customer who asks for a person gets one. The person sees the chat so far. |
+| B4 | A customer who asks for a person gets one. The person sees the chat so far. *Changed 2026-12-24, not yet confirmed by Marco: the page offers this only after the one-time code.* |
 | B5 | A question this build does not cover goes to a person. The assistant does not try to answer it. |
 | B6 | A customer only ever sees her own orders. |
 
