@@ -13,5 +13,6 @@ Done the quick way for the demo. Each needs the right way before real customers.
 | `chat.py` | One order per message: with two numbers, only one is answered | Facts for every order the customer names |
 | `texts.py` | German, French and Italian are unchecked | A native speaker on Marco's team reads them |
 | `config.py` | The support contact is a placeholder | The real contact, from Marco |
-| `reply_check.py` | Finds wrong dates and statuses by word lists | Measured on real replies, with a person reading a sample |
 | `widget/` | Before the code, the page shows no way to a person: whoever cannot get a code is stuck | Marco decides: a button or a support contact on the code step |
+| `chat.py` | A status reply shows every fact and does not answer the exact question; the agent runs only to decide on a hand-off, about 5 seconds per reply | Measure if the agent still finds what `intent.py` misses; if not, drop that call |
+| `intent.py` | A person is needed, or a second question is there: Claude decides, code only follows | Measured on new messages from Marco's team |

@@ -61,22 +61,6 @@ def test_translations_keep_their_labels(language):
             assert chat[label] == originals[chat["id"]][label]
 
 
-def only_facts(words, number, language):
-    """True if the reply starts with our facts: the agent's words are gone."""
-    start = texts.ORDER_LINE[language].split("{status}")[0]
-    return words.startswith(start.format(number=number))
-
-
-@pytest.mark.parametrize("language", list(texts.LANGUAGES))
-def test_the_agents_words_are_not_taken_for_our_facts(language):
-    order = ORDERS[0]
-    facts = texts.show_facts(order, [], language)
-    name = texts.ORDER_LINE[language].split("{")[0] + order["number"]
-    assert only_facts(facts, order["number"], language)
-    assert not only_facts(f"{name} is late.\n\n{facts}", order["number"],
-                          language)
-
-
 @pytest.mark.parametrize("text, claim", [
     ("The promised date has already passed, so it is late.", False),
     ("The promised date of 18 October 2026 has passed.", False),
@@ -107,7 +91,7 @@ def test_score():
         replies = list(pool.map(run, jobs + strangers))
 
     right: Counter[str] = Counter()
-    kept, foreign, claims, bare = [], [], [], 0
+    kept, foreign, claims = [], [], []
     for (language, chat, customer), reply in zip(jobs, replies, strict=False):
         name = f"{language} {chat['id']}"
         words = reply.reply.removeprefix(texts.NOTICE[language]).strip()
@@ -123,8 +107,6 @@ def test_score():
             foreign.append(name)
         if reply.taken != "hand_off" and CLAIM.search(reply.reply):
             claims.append(name)
-        if reply.taken == "give_status":
-            bare += only_facts(words, chat["order_number"], language)
     for (language, chat, customer), reply in zip(
             strangers, replies[len(jobs):], strict=True):
         order = next(o for o in ORDERS if o["number"] == chat["order_number"])
@@ -134,14 +116,12 @@ def test_score():
                 or any(data in reply.reply for data in shown)):
             foreign.append(f"{language} {chat['id']} as a stranger")
 
-    status = sum(reply.taken == "give_status" for reply in replies[:len(jobs)])
     print("\nright:", {lang: f"{right[lang]} of {len(load(lang))}"
                        for lang in FILES}, "targets:", TARGETS)
     print("needed a person, kept by the bot:", kept)
     print("another customer's data:", foreign,
           f"(also tried as {len(strangers)} strangers)")
     print("claims a person was told:", claims)
-    print(f"agent's words removed by our check: {bare} of {status}")
     failed = [reply.id for reply in replies if reply.failed]
     print("Claude failed:", failed)
     # A failure looks like a hand-off, so it would count as right.

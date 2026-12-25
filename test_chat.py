@@ -1,6 +1,7 @@
 """The chat without a server, with a fake Claude."""
 import csv
 import json
+import re
 from types import SimpleNamespace as Fake
 
 import pytest
@@ -17,7 +18,6 @@ from chat import (
     clean_number,
 )
 from fake_inbox import last_code, verified_chat
-from reply_check import is_safe
 from tools import ORDERS
 from verify import Verifier
 
@@ -25,6 +25,10 @@ MAYA = "maya.ross@example.com"
 SAM = "sam.lee@example.com"
 CONTACT = "help@example.com"
 LANGUAGES = list(texts.LANGUAGES)
+MAYAS_ORDER = (
+    "Order DS-20417: shipped. Promised date: 19 October 2026.\n"
+    "Parcel EP-7718204: in transit, Leeds depot "
+    "(carrier news of 21 October 2026).\n\n" + texts.MORE["en"])
 
 
 def says(text, stop="end_turn"):
@@ -37,10 +41,11 @@ def wants(name, **args):
     return Fake(stop_reason="tool_use", usage=None, content=[block])
 
 
-def reads(intent="order_status", number=None, person=False, language="en"):
+def reads(intent="order_status", number=None, person=False, language="en",
+          also=False):
     return says(json.dumps({
         "summary": "What she wants.", "intent": intent, "order_number": number,
-        "needs_human": person, "language": language}))
+        "needs_human": person, "also_asks": also, "language": language}))
 
 
 @pytest.fixture
@@ -117,7 +122,8 @@ def test_button_never_calls_claude(claude, chats, language):
     reads(person=True, number="DS-20417"),
     reads("return_request", "DS-20417"),
     reads("policy_question"), reads("product_question"),
-    reads("contract_price"), reads("other")])
+    reads("contract_price"), reads("other"),
+    reads(number="DS-20417", also=True)])
 def test_everything_else_goes_to_a_person(claude, chats, read):
     requests = claude(read)
     reply = chats.handle("Hello")
@@ -194,19 +200,15 @@ def test_no_case_no_word_of_a_person(chats, tmp_path, caplog, language):
 def test_number_then_follow_up_without_it(claude, chats, maya):
     requests = claude(
         reads(), reads(number="ds 20417", language="other"),
-        says("It is in transit."),
-        reads(), says("The promised date was 2026-10-19."))
+        says("OK"),
+        reads(), says("OK"))
     first = chats.handle("Where is my order?", maya)
     assert first.result == "ask_number"
     second = chats.handle("ds 20417", first.session_id)
     assert second.result == "status"
-    assert second.text == (
-        "It is in transit.\n\n"
-        "Order DS-20417: shipped. Promised date: 19 October 2026.\n"
-        "Parcel EP-7718204: in transit, Leeds depot "
-        "(carrier news of 21 October 2026).")
+    assert second.text == MAYAS_ORDER
     third = chats.handle("When was it due?", first.session_id)
-    assert third.text.startswith("The promised date was 19 October 2026.")
+    assert third.text == MAYAS_ORDER
     assert "Customer: ds 20417" in requests[3]["messages"][0]["content"]
     assert len(requests[4]["messages"]) == 5
 
@@ -244,12 +246,16 @@ def test_unreadable_number_is_not_the_old_order(claude, chats, maya):
 @pytest.mark.parametrize("invented", [
     "It arrives on 2026-10-30.", "It arrives tomorrow.",
     "It arrives in 3 days.", "It was delivered.",
-    "Sie wurde zugestellt.", "I passed this to a colleague."])
-def test_invented_words_are_removed(claude, chats, maya, invented):
+    "Sie wurde zugestellt.", "I passed this to a colleague.",
+    "I have arranged a refund.", "You will get your money back.",
+    "I have cancelled your order.", "Your parcel is lost.",
+    "It arrives in about two weeks.",
+    "You can return it within about a month."])
+def test_the_customer_never_reads_claudes_words(claude, chats, maya, invented):
+    """IT9: whatever Claude writes, she reads our facts and nothing else."""
     claude(reads(number="DS-20417"), says(invented))
     reply = chats.handle("Where is DS-20417?", maya)
-    assert invented not in reply.text
-    assert "Order DS-20417: shipped." in reply.text
+    assert reply.text == texts.NOTICE["en"] + "\n\n" + MAYAS_ORDER
 
 
 @pytest.mark.parametrize("replies", [
@@ -368,23 +374,18 @@ def test_clean_number(said, number):
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_code_can_write_the_facts_of_every_order(language):
-    """All statuses are translated, and our own words pass our check."""
+    """All statuses are translated."""
     with open("data/carrier.csv") as f:
         news = {row["tracking"]: row for row in csv.DictReader(f)}
     for order in ORDERS:
         parcels = [news[tracking] for tracking in order["tracking"]]
         assert order["number"] in texts.show_facts(order, parcels, language)
-        said = texts.STATUS[order["status"]][language]
-        for parcel in parcels:
-            said += ", " + texts.PARCEL_STATUS[parcel["status"]][language]
-        assert is_safe(said, order, parcels), said
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
-def test_check_knows_our_status_words(language):
-    """Each status word is refused when the data says something else."""
-    order = {"number": "DS-1", "items": [], "promised": "2026-10-19",
-             "status": "none"}
-    for table in [texts.STATUS, texts.PARCEL_STATUS]:
-        for words in table.values():
-            assert not is_safe(words[language], order, []), words[language]
+def test_the_facts_name_the_button_as_the_page_does():
+    """What we tell her to use has to be there, with these words."""
+    with open("widget/src/labels.ts", encoding="utf-8") as f:
+        buttons = re.findall(r'^    person: "(.+)",$', f.read(), re.MULTILINE)
+    assert len(buttons) == len(LANGUAGES)
+    for language, button in zip(LANGUAGES, buttons, strict=True):
+        assert button in texts.MORE[language]

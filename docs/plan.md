@@ -142,3 +142,11 @@ The two replays before the change passed by luck: C18 was kept in 6 of 20 tries.
 **Final score of Build 1 (2026-12-24, one run of `test_score_live.py` after change 1), Haiku 5.5:** English 38 of 40; German,
 French and Italian 10 of 10 each. Nobody who needed a person was kept, no other customer's data was shown (also tried
 as 20 strangers), and no reply claimed a hand-off that did not happen. Misses: C16 and C26, both handed off. **G1 holds.**
+
+## After the review (2026-12-25)
+- [x] False promises: code writes the whole status reply (IT9), and `reply_check.py` is gone. Before, sentences such as "I have
+      arranged a refund" reached the customer in a fast test.
+- [x] Mixed questions (B5): `classify` reports a second question (`also_asks`), and code hands off. Before, 9 of 9 live tries
+      stayed with the assistant; after, 0 of 9, and 0 of 12 with four new messages. Order-only questions: 12 of 12 got the status.
+- [x] **Check,** Haiku 5.5: three replays, each 39 of 40 with nobody kept. `test_score_live.py`: English 39 of 40; German,
+      French and Italian 10 of 10. C18 went to a person in 20 of 20 tries. The one miss is C26 (choice 3). **G1 holds.**

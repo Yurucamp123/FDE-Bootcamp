@@ -70,7 +70,7 @@ def test_a_chat_keeps_its_session(claude, client, outbox):  # noqa: F811
     second = client.post("/chat", json={
         "session_id": first.json()["session_id"], "message": "DS-20417"})
     assert second.json()["session_id"] == session
-    assert second.json()["reply"].startswith("It is in transit.")
+    assert second.json()["reply"].startswith("Order DS-20417: shipped.")
 
 
 def test_customer_in_the_request_verifies_nobody(claude, client):  # noqa: F811

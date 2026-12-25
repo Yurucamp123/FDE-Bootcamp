@@ -13,11 +13,12 @@ SCHEMA = {
         },
         "order_number": {"type": ["string", "null"]},
         "needs_human": {"type": "boolean"},
+        "also_asks": {"type": "boolean"},
         "language": {"type": "string",
                      "enum": ["en", "de", "fr", "it", "other"]},
     },
     "required": ["summary", "intent", "order_number", "needs_human",
-                 "language"],
+                 "also_asks", "language"],
     "additionalProperties": False,
 }
 
@@ -32,6 +33,10 @@ complains that a failed delivery cost her time or money. This counts even
 if the message is about where an order is.
 A calm question about when or where an order comes, even a late one, does
 not need a person.
+Set also_asks if the message asks about an order's status or delivery and
+also asks a second, separate question about something else: returns,
+warranty, payment or another policy, a product, or a price. Every question
+about the order, its parcels or its dates is part of the first one.
 Set language to the language of the message, or to other if it is
 another language or too short to tell.
 """

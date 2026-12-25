@@ -13,7 +13,6 @@ import texts
 from agent import HandOff
 from cases import Cases
 from intent import classify
-from reply_check import ISO_DATE, is_safe
 from tools import delivery_status, find_order
 from verify import Verifier
 
@@ -27,12 +26,10 @@ ORDER_NUMBER = re.compile(r"(?:DS)?[\s-]*(\d{5})", re.IGNORECASE)
 
 RULES = """
 
-The customer asks about order {number}. Answer in {language}, in one or
-two short sentences of plain text. Our code shows the order's status, the
-promised date and the carrier news below your answer: answer the question,
-do not repeat the list. Write every date as YYYY-MM-DD. Name only statuses
-that the tools returned. If the data does not answer the question, say so.
-Never say that you did something or told somebody."""
+The customer asks about order {number}. Our code writes the reply: the
+order's status, the promised date and the carrier news. You only decide if
+that is enough. Look the order up with the tools. If the customer needs a
+person, call hand_off. If not, answer with the word OK."""
 
 # "contact" is only for a hand-off that could not be written.
 Result = Literal["hand_off", "contact", "verify", "ask_number", "status"]
@@ -167,7 +164,8 @@ class Chats:
             session.language = fields["language"]
         language = session.language or language
 
-        if fields["needs_human"] or fields["intent"] != "order_status":
+        if (fields["needs_human"] or fields["also_asks"]
+                or fields["intent"] != "order_status"):
             raise HandOff(fields["summary"])
 
         number = session.order_number
@@ -184,7 +182,11 @@ class Chats:
 
     def _status(self, message: str, number: str, session: Session,
                 customer: str, language: str) -> str:
-        """The facts from code, below the agent's words if they are safe."""
+        """The facts, from code. The agent may only hand off instead.
+
+        The customer never reads its words: no check of ours could catch
+        every promise it might make.
+        """
         order = find_order(number, customer)
         if "error" in order:
             session.order_number = None
@@ -199,13 +201,6 @@ class Chats:
                 parcels.append(parcel)
         facts = texts.show_facts(order, parcels, language)
 
-        rules = RULES.format(number=number,
-                             language=texts.LANGUAGES[language])
-        said = agent.run(
-            [*session.recent(), {"role": "user", "content": message}],
-            customer, agent.SYSTEM + rules).strip()
-        if not said or not is_safe(said, order, parcels):
-            return facts
-        said = ISO_DATE.sub(
-            lambda match: texts.show_date(match[0], language), said)
-        return said + "\n\n" + facts
+        agent.run([*session.recent(), {"role": "user", "content": message}],
+                  customer, agent.SYSTEM + RULES.format(number=number))
+        return facts + "\n\n" + texts.MORE[language]

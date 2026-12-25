@@ -120,6 +120,18 @@ NO_NEWS = {
     "it": "Non ci sono ancora notizie del corriere.",
 }
 
+# Below the facts, which may not answer what she asked. The words in quotes
+# are the button's, as in widget/src/labels.ts.
+MORE = {
+    "en": "If this does not answer your question, use \"Talk to a person\".",
+    "de": "Wenn das Ihre Frage nicht beantwortet, nutzen Sie bitte „Mit "
+          "einem Menschen sprechen“.",
+    "fr": "Si cela ne répond pas à votre question, utilisez « Parler à une "
+          "personne ».",
+    "it": "Se questo non risponde alla sua domanda, usi \"Parla con una "
+          "persona\".",
+}
+
 STATUS = {
     "processing": {"en": "processing", "de": "in Bearbeitung",
                    "fr": "en préparation", "it": "in lavorazione"},
