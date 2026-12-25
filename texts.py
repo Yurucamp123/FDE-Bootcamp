@@ -49,6 +49,18 @@ CONTACT = {
           "di un ordine.",
 }
 
+# For a greeting as well as for thanks: nothing was asked, so no case.
+SMALL_TALK = {
+    "en": "Happy to help. If you want to know where an order is, send me "
+          "its number. It looks like DS-12345.",
+    "de": "Gern. Wenn Sie wissen möchten, wo eine Bestellung ist, schicken "
+          "Sie mir die Nummer. Sie sieht so aus: DS-12345.",
+    "fr": "Avec plaisir. Si vous voulez savoir où est une commande, "
+          "envoyez-moi son numéro. Il ressemble à DS-12345.",
+    "it": "Volentieri. Se vuole sapere dov'è un ordine, mi mandi il "
+          "numero. È simile a DS-12345.",
+}
+
 ASK_NUMBER = {
     "en": "What is your order number? It looks like DS-12345.",
     "de": "Wie lautet Ihre Bestellnummer? Sie sieht so aus: DS-12345.",

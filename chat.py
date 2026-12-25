@@ -32,7 +32,8 @@ that is enough. Look the order up with the tools. If the customer needs a
 person, call hand_off. If not, answer with the word OK."""
 
 # "contact" is only for a hand-off that could not be written.
-Result = Literal["hand_off", "contact", "verify", "ask_number", "status"]
+Result = Literal["hand_off", "contact", "small_talk", "verify", "ask_number",
+                 "status"]
 
 
 @dataclass
@@ -164,8 +165,11 @@ class Chats:
             session.language = fields["language"]
         language = session.language or language
 
-        if (fields["needs_human"] or fields["also_asks"]
-                or fields["intent"] != "order_status"):
+        if fields["needs_human"] or fields["also_asks"]:
+            raise HandOff(fields["summary"])
+        if fields["intent"] == "small_talk":
+            return "small_talk", texts.SMALL_TALK[language], language
+        if fields["intent"] != "order_status":
             raise HandOff(fields["summary"])
 
         number = session.order_number

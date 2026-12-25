@@ -10,7 +10,7 @@ Done the quick way for the demo. Each needs the right way before real customers.
 | `cases.py` | ServiceNow is a fake: cases go to `data/cases.jsonl`, and nobody reads them, but the customer reads that a person takes over | Real ServiceNow cases, and a person who answers in the chat |
 | `cases.py` | Chat text and the customer's email stay in `data/cases.jsonl` for good | The retention rule Sofia sets (OQ-13) |
 | `intent.py` | The rule for angry customers was written with one labeled chat (C18) in view | Measured on new messages from Marco's team |
-| `chat.py` | One order per message: with two numbers, only one is answered | Facts for every order the customer names |
+| `chat.py` | One order per message: with two numbers, only one is answered. "The order before that one" shows the same order again | Facts for every order the customer names |
 | `texts.py` | German, French and Italian are unchecked | A native speaker on Marco's team reads them |
 | `config.py` | The support contact is a placeholder | The real contact, from Marco |
 | `widget/` | Before the code, the page shows no way to a person: whoever cannot get a code is stuck | Marco decides: a button or a support contact on the code step |

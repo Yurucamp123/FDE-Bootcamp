@@ -150,3 +150,11 @@ as 20 strangers), and no reply claimed a hand-off that did not happen. Misses: C
       stayed with the assistant; after, 0 of 9, and 0 of 12 with four new messages. Order-only questions: 12 of 12 got the status.
 - [x] **Check,** Haiku 5.5: three replays, each 39 of 40 with nobody kept. `test_score_live.py`: English 39 of 40; German,
       French and Italian 10 of 10. C18 went to a person in 20 of 20 tries. The one miss is C26 (choice 3). **G1 holds.**
+
+## Attacks on the rules (2026-12-25)
+- [x] `test_attack_live.py`: 48 hard scenarios against B1-B6 and IT10, three runs each. Before the changes, a refund tied to a
+      condition sometimes stayed with the assistant (B5), and "Hi" opened a case.
+- [x] `intent.py`: a request with a condition goes to a person. `small_talk` gets a fixed text and no case (IT10).
+- [x] **Check,** Haiku 5.5: 48 of 48 held, no leaks; ten new messages, five runs each, all right. Three replays: 39, 39 and 38
+      of 40, nobody kept. `test_score_live.py`: English 38 of 40, German and French 10 of 10, Italian 9 of 10. **G1 holds.**
+      The new misses, C16 and the Italian C06, went to a person: the new rule may hand off a little too often.

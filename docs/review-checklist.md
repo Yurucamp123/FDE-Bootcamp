@@ -11,6 +11,7 @@ What a person checks on every phase before accepting it. One line each.
 - The fast tests, ruff, mypy and tsc pass on the version to be committed.
 - Each new rule has a test that fails without it.
 - If a prompt, a tool or the model changed: `python replay.py` ran at least three times, and G1 held each time.
+- If a prompt, a tool or the model changed: `test_attack_live.py` ran, and every rule held.
 - A live test of a rule that must always hold ran three times, and a person read the replies.
 - No label was changed, and `data/held_out.json` was not used for tuning.
 

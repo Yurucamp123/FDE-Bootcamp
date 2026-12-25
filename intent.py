@@ -9,7 +9,7 @@ SCHEMA = {
             "type": "string",
             "enum": ["order_status", "return_request",
                      "policy_question", "product_question",
-                     "contract_price", "other"],
+                     "contract_price", "small_talk", "other"],
         },
         "order_number": {"type": ["string", "null"]},
         "needs_human": {"type": "boolean"},
@@ -24,10 +24,16 @@ SCHEMA = {
 
 PROMPT = """You read one message from a DemoStore customer.
 First explain in one sentence what the customer wants.
-Then choose the intent. Copy the order number if there is one.
+Then choose the intent. small_talk is only for a message that is nothing
+but a greeting, thanks or a goodbye; if it asks or wants anything, or if
+the thanks are sarcastic, it is not small_talk.
+Copy the order number if there is one.
 Set needs_human if the customer asks for a person, is angry, or has a
 problem that the order's status cannot solve: a parcel marked delivered
 that is not there, damage, a wrong charge, or a change to an order.
+The same goes for a refund, a cancellation, compensation or refusing the
+parcel, even if she only announces it or ties it to a condition such as
+the day the parcel comes, and even if she also asks where the order is.
 A customer is also angry without saying so: she is fed up, sarcastic, or
 complains that a failed delivery cost her time or money. This counts even
 if the message is about where an order is.

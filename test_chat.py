@@ -135,6 +135,24 @@ def test_everything_else_goes_to_a_person(claude, chats, read):
     assert case["customer"] is None
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_small_talk_opens_no_case(claude, chats, language):
+    """IT10: nothing was asked, so nobody has to answer."""
+    requests = claude(reads("small_talk", language=language))
+    reply = chats.handle("Hi")
+    assert reply.result == "small_talk"
+    assert reply.text.endswith(texts.SMALL_TALK[language])
+    assert len(requests) == 1
+    assert saved(chats) == []
+
+
+def test_small_talk_never_hides_a_request(claude, chats):
+    for read in [reads("small_talk", person=True),
+                 reads("small_talk", also=True)]:
+        claude(read)
+        assert chats.handle("Thanks for nothing").result == "hand_off"
+
+
 def test_the_case_has_the_whole_chat(claude, chats, maya):
     """B4: also the part that is too old for Claude."""
     claude(*[reads()] * HISTORY_LIMIT, reads(person=True))

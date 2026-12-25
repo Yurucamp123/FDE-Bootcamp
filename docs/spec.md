@@ -29,6 +29,7 @@ conversation that needs a person stays with the assistant.
 | IT3 | B1 | One-time code: six digits, valid 10 minutes, 3 tries. In this build the email is a fake: the code is written to `data/outbox.jsonl` instead of being sent. |
 | IT4 | B2 | Dates and statuses come only from the tools. In this build Ledgerline is a fake (`data/orders.json`) and so is the carrier's nightly file (`data/carrier.csv`), behind the same tools, so the real systems replace them later without changing the agent. |
 | IT9 | B2, B5 | *Added 2026-12-25, not yet reviewed by Ravi's team.* Our code writes every word the customer reads. The model only decides: what the message is about, whether it also asks something this build does not cover, and whether a person is needed. A message with such a second question goes to a person as a whole. |
+| IT10 | B5 | *Added 2026-12-25, not yet confirmed by Marco.* A message that is only a greeting, thanks or a goodbye asks nothing: it gets a fixed text and opens no case. A request with a condition ("if it is not here by Friday, I want my money back") is a request and goes to a person. |
 | IT5 | B4, B5 | A `hand_off` tool opens a case in a fake ServiceNow (`data/cases.jsonl`) with a short summary and the chat so far. The reply tells the customer that a person will take over. |
 | IT6 | B4 | After ten rounds, the loop stops and opens a case, as in IT5. |
 | IT7 | all | Every model call goes through our adapter (`llm.py`); the model name lives in one constant. |
