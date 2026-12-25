@@ -158,3 +158,8 @@ as 20 strangers), and no reply claimed a hand-off that did not happen. Misses: C
 - [x] **Check,** Haiku 5.5: 48 of 48 held, no leaks; ten new messages, five runs each, all right. Three replays: 39, 39 and 38
       of 40, nobody kept. `test_score_live.py`: English 38 of 40, German and French 10 of 10, Italian 9 of 10. **G1 holds.**
       The new misses, C16 and the Italian C06, went to a person: the new rule may hand off a little too often.
+
+## Limit on new codes (2026-12-25, IT3)
+- [x] `verify.py`: at most 3 codes per email in an hour, from any chat; a right code starts the count again. The answer is the
+      same over the limit. The page always says that there is a limit.
+- [x] **Check:** fast checks and the widget build pass; tried on the running service.

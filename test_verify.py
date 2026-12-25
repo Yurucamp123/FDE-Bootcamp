@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from verify import MAX_TRIES, VALID_SECONDS, Verifier
+from verify import LIMIT_SECONDS, MAX_CODES, MAX_TRIES, VALID_SECONDS, Verifier
 
 MAYA = "maya.ross@example.com"
 
@@ -115,3 +115,60 @@ def test_expired_codes_are_forgotten(mail):
     mail.now += VALID_SECONDS
     mail.start("new")
     assert set(mail.verifier.pending) == {"new"}
+
+
+def test_three_codes_an_hour_for_one_email(mail):
+    """From any chat, and however the email is written."""
+    assert (MAX_CODES, LIMIT_SECONDS) == (3, 3600)
+    mail.start("one")
+    mail.start("two", " Maya.Ross@Example.com ")
+    mail.start("three")
+    mail.verifier.start("four", MAYA)
+    assert len(mail.sent()) == 3
+    assert "four" not in mail.verifier.pending
+
+
+def test_the_limit_ends_after_an_hour(mail):
+    for _ in range(MAX_CODES):
+        mail.start()
+    mail.now += LIMIT_SECONDS - 1
+    mail.verifier.start("chat", MAYA)
+    assert len(mail.sent()) == 3
+    mail.now += 1
+    assert mail.verifier.check("chat", mail.start()) == MAYA
+
+
+def test_other_customers_are_not_limited(mail):
+    for _ in range(MAX_CODES + 1):
+        mail.verifier.start("chat", MAYA)
+    code = mail.start("other", "sam.lee@example.com")
+    assert mail.verifier.check("other", code) == "sam.lee@example.com"
+
+
+def test_asking_too_often_keeps_the_last_code(mail):
+    for _ in range(MAX_CODES):
+        code = mail.start()
+    mail.verifier.start("chat", MAYA)
+    assert mail.verifier.check("chat", code) == MAYA
+
+
+def test_asking_too_often_gives_no_new_tries(mail):
+    for _ in range(MAX_CODES):
+        code = mail.start()
+    for _ in range(MAX_TRIES):
+        mail.verifier.check("chat", wrong(code))
+        mail.verifier.start("chat", MAYA)
+    assert mail.verifier.check("chat", code) is None
+
+
+def test_a_right_code_starts_the_count_again(mail):
+    """A customer who reloads the page is not locked out."""
+    for _ in range(MAX_CODES * 2):
+        assert mail.verifier.check("chat", mail.start()) == MAYA
+
+
+def test_a_wrong_code_does_not_start_the_count_again(mail):
+    for _ in range(MAX_CODES):
+        mail.verifier.check("chat", wrong(mail.start()))
+    mail.verifier.start("chat", MAYA)
+    assert len(mail.sent()) == 3

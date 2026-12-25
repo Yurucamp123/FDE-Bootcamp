@@ -146,3 +146,13 @@ def test_chat_text_only_in_the_case_file(
 def test_contact_has_a_placeholder(monkeypatch):
     monkeypatch.setenv("SUPPORT_CONTACT", "")
     assert config.load().contact == config.PLACEHOLDER
+
+
+def test_too_many_codes_look_like_any_other_answer(client, outbox):
+    """Otherwise the limit would tell who is a customer."""
+    for email in [MAYA, "nobody@example.com"]:
+        for _ in range(5):
+            reply = client.post("/verify/start", json={"email": email})
+            assert reply.status_code == 200
+            assert set(reply.json()) == {"session_id"}
+    assert len(outbox.read_text().splitlines()) == 3

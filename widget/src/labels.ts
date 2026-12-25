@@ -49,7 +49,7 @@ export const LABELS: Record<Language, Labels> = {
     email: "Your email address",
     sendCode: "Send code",
     codeSent: (email) =>
-      `If we know ${email}, we have sent a six-digit code there. It is valid for 10 minutes.`,
+      `If we know ${email}, we have sent a six-digit code there. It is valid for 10 minutes. We send at most 3 codes an hour.`,
     code: "Six-digit code",
     checkCode: "Confirm",
     wrongCode:
@@ -74,7 +74,7 @@ export const LABELS: Record<Language, Labels> = {
     email: "Ihre E-Mail-Adresse",
     sendCode: "Code senden",
     codeSent: (email) =>
-      `Wenn wir ${email} kennen, haben wir einen sechsstelligen Code dorthin gesendet. Er ist 10 Minuten gültig.`,
+      `Wenn wir ${email} kennen, haben wir einen sechsstelligen Code dorthin gesendet. Er ist 10 Minuten gültig. Wir senden höchstens 3 Codes pro Stunde.`,
     code: "Sechsstelliger Code",
     checkCode: "Bestätigen",
     wrongCode:
@@ -100,7 +100,7 @@ export const LABELS: Record<Language, Labels> = {
     email: "Votre adresse e-mail",
     sendCode: "Envoyer le code",
     codeSent: (email) =>
-      `Si nous connaissons ${email}, nous y avons envoyé un code à six chiffres. Il est valable 10 minutes.`,
+      `Si nous connaissons ${email}, nous y avons envoyé un code à six chiffres. Il est valable 10 minutes. Nous envoyons au maximum 3 codes par heure.`,
     code: "Code à six chiffres",
     checkCode: "Confirmer",
     wrongCode:
@@ -126,7 +126,7 @@ export const LABELS: Record<Language, Labels> = {
     email: "Il suo indirizzo e-mail",
     sendCode: "Invia il codice",
     codeSent: (email) =>
-      `Se conosciamo ${email}, vi abbiamo inviato un codice di sei cifre. È valido per 10 minuti.`,
+      `Se conosciamo ${email}, vi abbiamo inviato un codice di sei cifre. È valido per 10 minuti. Inviamo al massimo 3 codici all'ora.`,
     code: "Codice di sei cifre",
     checkCode: "Conferma",
     wrongCode:
