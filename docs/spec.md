@@ -41,8 +41,7 @@ asks about a real order and gets nothing back.
 
 ## 3. Boundaries
 
-**Out of scope for this build:** the real Ledgerline connection, returns, contract prices, policy answers, real email,
-real ServiceNow.
+**Out of scope for this build:** the real Ledgerline connection, returns, contract prices, policy answers, real email, real ServiceNow.
 
 **Never** (from `docs/autonomy.md`):
 - No tool moves money.
